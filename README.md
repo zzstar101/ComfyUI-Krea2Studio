@@ -86,8 +86,9 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --list
 # Recommended starter: Base models (NVFP4 + 4x-UltraSharp + RealESRGAN anime) + main anime-in-real preset
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-base --precision nvfp4 --preset inreal_kieed_mugi
 
-# Optional: also pull official style-reference LoRA (for --style-ref)
+# Optional: also pull official style-reference LoRA (for --style-ref) or MOSS-Image stack (for --pass1 moss)
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-style-ref
+python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-moss
 
 # Download multiple presets (e.g., 5-artist WLOP+Rella+z3zz4 cocktail)
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --preset inreal_kieed_mugi wlop_rella_z3zz4
@@ -133,6 +134,27 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
   --upscale-model 4x-UltraSharp.pth --preset inreal_kieed_mugi
 ```
 
+### Cross-Model Relay: MOSS-Image Pass 1 → Krea 2 Pass 2 (`--pass1 moss`)
+
+Need **razor-sharp Chinese/English typography, posters, or complex multi-subject layouts** without sacrificing Krea 2's painterly/anime-in-real lighting? Pass `--pass1 moss`! The CLI runs **MOSS-Image SFT** (`5B int8 + Qwen3.5-9B w4a8 + flux2-vae_small`) for Pass 1, automatically calls ComfyUI's `/free` endpoint to **evict MOSS from VRAM/RAM (16GB RAM safe)**, and hands off the image to **Krea 2 Turbo + your chosen Multi-LoRA preset** for 2K/4K refinement.
+
+| Stage 1: MOSS-Image Pass 1 (`1280×720`, `29.2s`) | Stage 2: Krea 2 `inreal_kieed_mugi` Pass 2 (`2048×1152`, `57.5s`) |
+| :---: | :---: |
+| ![MOSS-Image Pass 1](assets/relay_moss_p1.jpg) | ![Krea 2 Multi-LoRA Pass 2](assets/relay_krea2_p2.jpg) |
+| Crisp verbatim `"深夜咖啡"` + `"KREA 2 STUDIO"` signage & layout | Refined cel linework, hair, fabric, puddles & cinema grading (`86.7s` total) |
+
+```bash
+# 1. Pull official quantized MOSS-Image stack (~12.1 GiB)
+python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-moss
+
+# 2. Run MOSS Pass 1 -> automatic /free unload -> Krea 2 Multi-LoRA 2K Pass 2
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
+  --pass1 moss --preset inreal_kieed_mugi --aspect 16:9 --scale2 1.6 --denoise2 0.36 --mode 2k \
+  --prompt "Anime-in-real 16mm ultra-wide night street... signboard reading \"深夜咖啡\" and cyan neon \"KREA 2 STUDIO\"..."
+```
+
+> **Tip**: Keep `--denoise2` around `0.30–0.36` to lock intricate Chinese/English text tightly, or raise to `0.42–0.48` for stronger Krea 2 stylistic transformation.
+
 ---
 
 ## Included Presets & Model Credits
@@ -141,6 +163,7 @@ All model weights remain hosted at their original creators' repositories (no wei
 
 ### Base Models
 * **Krea 2 Turbo / Qwen3-VL-4B / Qwen-Image VAE / Style Reference**: [Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2) (original weights by [Krea AI](https://huggingface.co/krea/Krea-2-Turbo))
+* **MOSS-Image SFT / Qwen3.5-9B / FLUX.2 VAE** *(optional `--pass1 moss`)*: [Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image) (original weights by [OpenMOSS](https://github.com/OpenMOSS/MOSS-Image))
 * **4x-UltraSharp**: [Kim2091/UltraSharp](https://huggingface.co/Kim2091/UltraSharp)
 * **RealESRGAN_x4plus_anime_6B**: [xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN/releases)
 

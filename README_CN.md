@@ -86,8 +86,9 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --list
 # 推荐新手起步：下载 NVFP4 底座（含 4x-UltraSharp 与 RealESRGAN_anime 双超分）+ 主力「实景二次元肖像」预设
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-base --precision nvfp4 --preset inreal_kieed_mugi --region cn
 
-# 可选：顺手拉取官方风格参考 LoRA（用于 --style-ref）
+# 可选：顺手拉取官方风格参考 LoRA（--style-ref）或 MOSS-Image 一采全家桶（--pass1 moss）
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-style-ref --region cn
+python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-moss --region cn
 
 # 同时下载「五画师厚涂光影」预设
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --preset wlop_rella_z3zz4 wlop_rella_midj --region cn
@@ -133,6 +134,27 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
   --upscale-model 4x-UltraSharp.pth --preset inreal_kieed_mugi
 ```
 
+### 跨模型接力：MOSS-Image 一采 → Krea 2 二采（`--pass1 moss`）
+
+遇到需要**清晰中英文招牌/海报排版、复杂多角色布局**的场景，只要加上 `--pass1 moss`：脚本先用 **MOSS-Image SFT**（`5B int8 + Qwen3.5-9B w4a8 + flux2-vae_small`）跑出一采构图与精准文字，再**自动调用 ComfyUI `/free` 接口彻底卸载显存与内存（16GB 内存不爆）**，最后无缝交给 **Krea 2 Turbo + 多画师 LoRA 预设**完成 2K/4K 精修。
+
+| 阶段一：MOSS-Image 一采（`1280×720`，`29.2s`） | 阶段二：Krea 2 `inreal_kieed_mugi` 二采（`2048×1152`，`57.5s`） |
+| :---: | :---: |
+| ![MOSS-Image 一采](assets/relay_moss_p1.jpg) | ![Krea 2 多画师二采](assets/relay_krea2_p2.jpg) |
+| 精准渲染「深夜咖啡」竖牌、咖啡杯文字与「KREA 2 STUDIO」霓虹灯 | 保留双语文字的同时全面升级二次元线条、发丝、衣褶与雨夜电影光影（全程 `86.7s`） |
+
+```bash
+# 1. 一键拉取官方量化版 MOSS-Image 三件套（约 12.1 GiB，支持魔搭高速直连）
+python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-moss --region cn
+
+# 2. 一键执行 MOSS 一采 -> 自动清内存 -> Krea 2 多画师 2K 二采
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
+  --pass1 moss --preset inreal_kieed_mugi --aspect 16:9 --scale2 1.6 --denoise2 0.36 --mode 2k \
+  --prompt "Anime-in-real 16mm ultra-wide night street... signboard reading \"深夜咖啡\" and cyan neon \"KREA 2 STUDIO\"..."
+```
+
+> **重绘建议**：含精细小号中英文时推荐 `--denoise2 0.30–0.36` 锁死字形；若更侧重风格大改造可调到 `0.42–0.48`。
+
 ---
 
 ## 内置预设与模型原出处致谢
@@ -140,6 +162,7 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
 本仓库不包含任何模型权重文件，所有权重均由脚本从原作者公开仓库直连拉取或由用户自行前往原页下载：
 
 * **Krea 2 Turbo / Qwen3-VL-4B / Qwen-Image VAE / 风格参考 LoRA**：[Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2)（原模型作者 [Krea AI](https://huggingface.co/krea/Krea-2-Turbo)）
+* **MOSS-Image SFT / Qwen3.5-9B / FLUX.2 VAE** *（可选 `--pass1 moss`）*：[Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image)（原模型作者 [OpenMOSS](https://github.com/OpenMOSS/MOSS-Image)）
 * **4x-UltraSharp**：[Kim2091/UltraSharp](https://huggingface.co/Kim2091/UltraSharp)
 * **RealESRGAN_x4plus_anime_6B**：[xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN/releases)
 

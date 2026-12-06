@@ -248,6 +248,25 @@ def style_ref_model_for(region: str):
     return (rel, urls)
 
 
+def moss_models_for(region: str):
+    """Official quantized MOSS-Image SFT stack (~12.1 GiB total) for optional Pass 1 composition/text rendering."""
+    hf_base = "https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main"
+    hf_mirror = "https://hf-mirror.com/Comfy-Org/MOSS-Image/resolve/main"
+    ms_base = "https://www.modelscope.cn/models/Comfy-Org/MOSS-Image/resolve/master"
+
+    def urls_for(rel: str):
+        if region == "cn":
+            return [f"{ms_base}/{rel}", f"{hf_mirror}/{rel}", f"{hf_base}/{rel}"]
+        return [f"{hf_base}/{rel}", f"{ms_base}/{rel}"]
+
+    files = [
+        "diffusion_models/moss_image_sft_int8_convrot.safetensors",
+        "text_encoders/qwen3.5_9b_w4a8_gptq.safetensors",
+        "vae/flux2-vae_small.safetensors",
+    ]
+    return [(rel, urls_for(rel)) for rel in files]
+
+
 def detect_comfy_dir() -> pathlib.Path:
     # If placed inside ComfyUI/custom_nodes/ComfyUI-Krea2Studio/scripts/
     candidate = REPO_DIR.parent.parent
@@ -370,6 +389,7 @@ def main():
     )
     parser.add_argument("--with-base", action="store_true", help="Also download Krea 2 base DiT, Qwen3-VL, VAE, 4x-UltraSharp, and RealESRGAN_x4plus_anime_6B.")
     parser.add_argument("--with-style-ref", action="store_true", help="Also download official krea2_style_reference.safetensors LoRA.")
+    parser.add_argument("--with-moss", action="store_true", help="Also download official quantized MOSS-Image SFT stack (DiT int8 + Qwen3.5-9B w4a8 + flux2-vae_small, ~12.1 GiB) for --pass1 moss.")
     parser.add_argument("--precision", choices=["nvfp4", "int8", "fp8", "bf16"], default="nvfp4", help="Base model precision (nvfp4=RTX 50-series, int8/fp8=16GB+, bf16=32GB+).")
     parser.add_argument("--region", choices=["global", "cn"], default="global", help="Mirror preference: 'global' (HuggingFace) or 'cn' (ModelScope/hf-mirror).")
     parser.add_argument("--comfy-dir", type=str, default=None, help="Path to your ComfyUI root directory (auto-detected if omitted).")
@@ -377,7 +397,7 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="Preview files and URLs without downloading.")
     args = parser.parse_args()
 
-    if args.list or (not args.preset and not args.with_base and not args.with_style_ref):
+    if args.list or (not args.preset and not args.with_base and not args.with_style_ref and not args.with_moss):
         print("Available Krea2 Studio presets:\n")
         for key, cfg in presets_data.items():
             loras = [x["file"] for x in cfg.get("loras", [])]
@@ -406,6 +426,12 @@ def main():
         if rel not in seen:
             seen.add(rel)
             jobs.append((rel, urls))
+
+    if args.with_moss:
+        for rel, urls in moss_models_for(args.region):
+            if rel not in seen:
+                seen.add(rel)
+                jobs.append((rel, urls))
 
     chosen_presets = list(presets_data.keys()) if "all" in args.preset else args.preset
     for pkey in chosen_presets:

@@ -49,6 +49,17 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
   --style-ref input/ref.png \
   --aspect 9:16 \
   --prompt "<prompt>"
+
+# 6. Optional MOSS-Image Pass 1 -> Krea 2 Pass 2 relay (for crisp Chinese/English text, posters, or complex layouts)
+# Requires: python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-moss
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
+  --pass1 moss \
+  --preset inreal_kieed_mugi \
+  --aspect 16:9 \
+  --scale2 1.6 \
+  --denoise2 0.36 \
+  --mode 2k \
+  --prompt "<detailed prompt with verbatim quoted Chinese/English text>"
 ```
 
 ## Qwen3-VL 4-Physical-Anchor Prompting Playbook
