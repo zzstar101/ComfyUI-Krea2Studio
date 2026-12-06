@@ -187,6 +187,53 @@ LORA_REGISTRY = {
         ],
         "source": "https://civitai.com/models/2781697?modelVersionId=3132956",
     },
+    "z3zz4-k2-5_c1-st6000.safetensors": {
+        "global": [
+            "https://civitai.com/api/download/models/3270971",
+            "https://www.modelscope.cn/models/storyaura/z3zz4-k2-5/resolve/master/z3zz4-k2-5_c1-st6000.safetensors",
+        ],
+        "cn": [
+            "https://www.modelscope.cn/models/storyaura/z3zz4-k2-5/resolve/master/z3zz4-k2-5_c1-st6000.safetensors",
+            "https://civitai.com/api/download/models/3270971",
+        ],
+        "source": "https://civitai.com/models/2771337?modelVersionId=3270971",
+    },
+    "light_c1-st7000.safetensors": {
+        "global": [
+            "https://www.modelscope.cn/models/bakaff/light/resolve/master/light_c1-st7000.safetensors",
+        ],
+        "cn": [
+            "https://www.modelscope.cn/models/bakaff/light/resolve/master/light_c1-st7000.safetensors",
+        ],
+        "source": "https://www.modelscope.cn/models/bakaff/light",
+    },
+    "krea2_aurora_nostalgia_v1.1.safetensors": {
+        "global": [
+            "https://civitai.com/api/download/models/3428650",
+        ],
+        "cn": [
+            "https://civitai.com/api/download/models/3428650",
+        ],
+        "source": "https://civitai.com/models/3001800?modelVersionId=3428650",
+    },
+    "krea2_snlg_niji7.v2_c1-st6000.safetensors": {
+        "global": [
+            "https://www.modelscope.cn/models/putata404/krea2_snlg_niji7.v2/resolve/master/krea2_snlg_niji7.v2_c1-st6000.safetensors",
+        ],
+        "cn": [
+            "https://www.modelscope.cn/models/putata404/krea2_snlg_niji7.v2/resolve/master/krea2_snlg_niji7.v2_c1-st6000.safetensors",
+        ],
+        "source": "https://www.modelscope.cn/models/putata404/krea2_snlg_niji7.v2",
+    },
+    "krea2_fyyc_niji7_c1-st6000.safetensors": {
+        "global": [
+            "https://www.modelscope.cn/models/putata404/krea2_fyyc_niji7/resolve/master/krea2_fyyc_niji7_c1-st6000.safetensors",
+        ],
+        "cn": [
+            "https://www.modelscope.cn/models/putata404/krea2_fyyc_niji7/resolve/master/krea2_fyyc_niji7_c1-st6000.safetensors",
+        ],
+        "source": "https://www.modelscope.cn/models/putata404/krea2_fyyc_niji7",
+    },
 }
 
 

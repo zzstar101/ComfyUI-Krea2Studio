@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README_CN.md)
 
-专为 **Krea 2 Turbo** 打造的轻量级 **ComfyUI 自定义节点包与三阶 Master 工作流** —— 集成 11 套多画师 LoRA 一键预设、面向 Qwen3-VL 的**四物理锚点提示词拼装器**，以及专为 **12GB 显存 + 16GB 内存优化防爆的 `1K 一采 → 2K 二采 → 可选 4K 三阶` 完整工作流**。
+专为 **Krea 2 Turbo** 打造的轻量级 **ComfyUI 自定义节点包与三阶 Master 工作流** —— 集成 13 套多画师 LoRA 一键预设、面向 Qwen3-VL 的**四物理锚点提示词拼装器**，以及专为 **12GB 显存 + 16GB 内存优化防爆的 `1K 一采 → 2K 二采 → 可选 4K 三阶` 完整工作流**。
 
 ## 实拍样图展示（16:9 原生 4K 流水线）
 
@@ -41,7 +41,7 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
   * **二采（2K 轻量高清修复）**：不加载笨重 4x 超分模型、不在内存克隆第二份大模型；直接 `lanczos 1.5x` + 分块 VAE（`VAEEncodeTiled` / `VAEDecodeTiled`）+ **1K / 2K 滑块左右对比**，16GB 内存稳跑不卡死。
   * **可选三阶（真·4K 分块精修）**：默认通过左上角 `Fast Groups Bypasser` 置灰关闭，抽到神图后点一下开启；单独配备**纯材质光影提示词**，彻底避免分块重绘时背景刷出多余人物或文字。
 * **5 个零额外依赖的轻量自研节点**
-  * `Krea2PresetLoraStack`（LoRA 预设切换器）：下拉框一键切换 **11 套多画师/二次元/实景配方**，自动输出对应触发词；若本地缺少某个 LoRA 会自动跳过并在终端提示下载命令，不报错崩图。
+  * `Krea2PresetLoraStack`（LoRA 预设切换器）：下拉框一键切换 **13 套多画师/二次元/实景配方**，自动输出对应触发词；若本地缺少某个 LoRA 会自动跳过并在终端提示下载命令，不报错崩图。
   * `Krea2FourAnchorPrompt`（四物理锚点拼装器）：把 Qwen3-VL 最吃的那套物理镜头提示词做成可视化下拉模块：
     1. **写死机位（焦段 + 离地高度）**
     2. **破壁前景强透视**（冰镇汽水瓶 / 滑板底 / 胶片机 / 透明雨伞）
@@ -80,7 +80,7 @@ git clone https://github.com/zzstar101/ComfyUI-Krea2Studio.git
 在 `ComfyUI` 根目录下执行（国内网络强烈建议加上 `--region cn` 走魔搭/国内镜像高速直连）：
 
 ```bash
-# 查看全部 11 套内置预设及包含的 LoRA
+# 查看全部 13 套内置预设及包含的 LoRA
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --list
 
 # 推荐新手起步：下载 NVFP4 底座（含 4x-UltraSharp 与 RealESRGAN_anime 双超分）+ 主力「实景二次元肖像」预设
@@ -93,7 +93,7 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-moss -
 # 同时下载「五画师厚涂光影」预设
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --preset wlop_rella_z3zz4 wlop_rella_midj --region cn
 
-# 一键拉齐全部 11 套预设的 LoRA
+# 一键拉齐全部 13 套预设的 LoRA
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --preset all --region cn
 ```
 
@@ -171,6 +171,8 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
 | `inreal_kieed_mugi` | **实景二次元肖像（主力默认）** | `Krea_2_in_real_krea2` (`0.75`) + `kieed_v1_epoch20` (`0.55`) + `MTaiArt_Mugi` (`0.50`) + `light_c1-st2000` (`0.35`) + `krea2_detail_slider` (`0.35`) | [Civitai #1979448](https://civitai.com/models/1979448?modelVersionId=3341474) / [魔搭](https://www.modelscope.cn/models/hdsmlz/Krea_2_in_real_krea2) · [kieed](https://www.modelscope.cn/models/zxcasdwetg15973/kieed_v1_epoch20) · [Mugi](https://www.modelscope.cn/models/Q491791643/Krea-2-Turbo_MTaiArt_AnimePortrait_Style_Mugi_v1.0) · [白艺术光影](https://civitai.com/models/2908126?modelVersionId=3289034) · [Detail Slider](https://civitai.com/models/2729908?modelVersionId=3068874) |
 | `wlop_rella_z3zz4` | **五画师厚涂逆光调色盘** | `krea2_wlop` (`0.40`) + `wooupp` (`0.60`) + `light` (`0.55`) + `Krea2Rella` (`0.40`) + `z3zz4` (`0.70`) | [WLOP](https://civitai.com/models/2734525?modelVersionId=3074629) · [wooupp](https://www.modelscope.cn/models/zixin666/wooupp) · [白艺术光影](https://www.modelscope.cn/models/bakaff/light) · [Rella](https://civitai.com/models/2752705?modelVersionId=3096998) · [z3zz4](https://civitai.com/models/2771337?modelVersionId=3120222) |
 | `wlop_rella_midj` | **五画师 + Midjourney 高质感** | 同上五画师 + `krea2-midj_c1-st3000` (`0.40`) | [krea2-midj](https://www.modelscope.cn/models/fengmu/krea2-midj) |
+| `aurora_niji_luminous` | **极光旧梦·水嫩灵光 Niji7** | `z3zz4-k2-5` (`0.55`) + `水嫩灵光 Niji7` (`0.50`) + `极光旧梦 1.1` (`0.70`) + `kieed` (`0.40`) + `light st7000` (`0.40`) | [z3zz4 v2](https://civitai.com/models/2771337?modelVersionId=3270971) · [水嫩灵光](https://www.modelscope.cn/models/putata404/krea2_snlg_niji7.v2) · [极光旧梦 1.1](https://civitai.com/models/3001800?modelVersionId=3428650) · [kieed](https://www.modelscope.cn/models/zxcasdwetg15973/kieed_v1_epoch20) · [白艺术光影](https://www.modelscope.cn/models/bakaff/light) |
+| `aurora_niji_melancholy` | **极光旧梦·风郁犹存 Niji7** | 同上配方，将 Niji7 位换为 `风郁犹存 Niji7` (`0.50`) | [风郁犹存](https://www.modelscope.cn/models/putata404/krea2_fyyc_niji7) |
 | `inreal_pure` | **实景摄影硬光纯享** | `Krea_2_in_real_krea2` (`0.95`) + `light` (`0.35`) + `krea2_detail_slider` (`0.35`) | 同上 |
 | `bold_inked_realism` | **粗墨线实景融合** | `krea2_bold_inked_anime_realism` + `krea2_detail_slider` | [HF: ilkerzgi](https://huggingface.co/ilkerzgi/krea-2-bold-inked-anime-realism-lora) |
 | `luminous_anime_film` | **剧场版通透光影** | `krea2_luminous_anime_film` + `krea2_detail_slider` | [HF: ilkerzgi](https://huggingface.co/ilkerzgi/krea-2-luminous-anime-film-lora) |

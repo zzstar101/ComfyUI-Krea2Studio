@@ -41,7 +41,7 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
   * **Pass 2 (2K Highres Fix)**: Lightweight `lanczos 1.5x` upscale + tiled VAE (`VAEEncodeTiled` / `VAEDecodeTiled`) + shared single model chain (no model cloning in RAM!) + interactive **1K vs 2K slider comparison**.
   * **Optional Pass 3 (4K Tiled Refinement)**: Bypassed by default (`Fast Groups Bypasser` to toggle on when you find a keeper), equipped with a **dedicated texture-only prompt** to prevent tile hallucinations.
 * **5 Lightweight Custom Nodes (Zero Extra Pip Dependencies)**
-  * `Krea2PresetLoraStack` — Switch between **11 curated multi-LoRA presets** with automatic trigger-word routing (`trigger_prefix` / `trigger_suffix`) and graceful skip on missing LoRAs.
+  * `Krea2PresetLoraStack` — Switch between **13 curated multi-LoRA presets** with automatic trigger-word routing (`trigger_prefix` / `trigger_suffix`) and graceful skip on missing LoRAs.
   * `Krea2FourAnchorPrompt` — Structured prompt builder implementing the **4 physical anchors** that Krea 2's Qwen3-VL text encoder responds to best:
     1. **Locked camera focal length & ground height** (`14mm ultra-wide placed inches above...`)
     2. **Explosive foreground foreshortening** (`thrust straight toward the foreground lens...`)
@@ -80,7 +80,7 @@ No extra `pip install` needed — `ComfyUI-Krea2Studio` uses only ComfyUI & PyTo
 Use the bundled downloader from your `ComfyUI` root directory:
 
 ```bash
-# Inspect all 11 built-in presets
+# Inspect all 13 built-in presets
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --list
 
 # Recommended starter: Base models (NVFP4 + 4x-UltraSharp + RealESRGAN anime) + main anime-in-real preset
@@ -174,6 +174,8 @@ All model weights remain hosted at their original creators' repositories (no wei
 | `inreal_kieed_mugi` | **Anime character in real lighting** (Default) | `Krea_2_in_real_krea2.safetensors` (`0.75`)<br>`kieed_v1_epoch20.safetensors` (`0.55`)<br>`Krea-2-Turbo_MTaiArt_AnimePortrait_Style_Mugi_v1.0_c1-st7000.safetensors` (`0.50`)<br>`light_c1-st2000.safetensors` (`0.35`)<br>`krea2_detail_slider.safetensors` (`0.35`) | [Civitai #1979448](https://civitai.com/models/1979448?modelVersionId=3341474) / [ModelScope](https://www.modelscope.cn/models/hdsmlz/Krea_2_in_real_krea2)<br>[ModelScope](https://www.modelscope.cn/models/zxcasdwetg15973/kieed_v1_epoch20)<br>[ModelScope](https://www.modelscope.cn/models/Q491791643/Krea-2-Turbo_MTaiArt_AnimePortrait_Style_Mugi_v1.0)<br>[Civitai #2908126](https://civitai.com/models/2908126?modelVersionId=3289034) / [ModelScope](https://www.modelscope.cn/models/bakaff/light)<br>[Civitai #2729908](https://civitai.com/models/2729908?modelVersionId=3068874) |
 | `wlop_rella_z3zz4` | **5-Artist painterly backlit cocktail** | `krea2_wlop_v1_000006000.safetensors` (`0.40`)<br>`wooupp_c1-st8000.safetensors` (`0.60`)<br>`light_c1-st2000.safetensors` (`0.55`)<br>`Krea2Rella_c1-st8000.safetensors` (`0.40`)<br>`z3zz4-k2-4_c1-st5000.safetensors` (`0.70`) | [Civitai #2734525](https://civitai.com/models/2734525?modelVersionId=3074629) / [HF](https://huggingface.co/RunningHubAI/rh-krea2-wlop-lora)<br>[ModelScope](https://www.modelscope.cn/models/zixin666/wooupp)<br>[ModelScope](https://www.modelscope.cn/models/bakaff/light)<br>[Civitai #2752705](https://civitai.com/models/2752705?modelVersionId=3096998) / [HF](https://huggingface.co/RunningHubAI/rh-krea2-rella-style-lora)<br>[Civitai #2771337](https://civitai.com/models/2771337?modelVersionId=3120222) / [ModelScope](https://www.modelscope.cn/models/storyaura/z3zz4-k2-4) |
 | `wlop_rella_midj` | **5-Artist + Midjourney aesthetics** | Same 5 artists + `krea2-midj_c1-st3000.safetensors` (`0.40`) | [ModelScope](https://www.modelscope.cn/models/fengmu/krea2-midj) |
+| `aurora_niji_luminous` | **Warm film-light + luminous Niji7** | `z3zz4-k2-5_c1-st6000` (`0.55`)<br>`krea2_snlg_niji7.v2_c1-st6000` (`0.50`)<br>`krea2_aurora_nostalgia_v1.1` (`0.70`)<br>`kieed_v1_epoch20` (`0.40`)<br>`light_c1-st7000` (`0.40`) | [Civitai #2771337](https://civitai.com/models/2771337?modelVersionId=3270971)<br>[ModelScope](https://www.modelscope.cn/models/putata404/krea2_snlg_niji7.v2)<br>[Civitai #3001800](https://civitai.com/models/3001800?modelVersionId=3428650)<br>[ModelScope](https://www.modelscope.cn/models/zxcasdwetg15973/kieed_v1_epoch20)<br>[ModelScope](https://www.modelscope.cn/models/bakaff/light) |
+| `aurora_niji_melancholy` | **Warm film-light + atmospheric Niji7** | Same stack with `krea2_fyyc_niji7_c1-st6000` (`0.50`) | [ModelScope](https://www.modelscope.cn/models/putata404/krea2_fyyc_niji7) |
 | `inreal_pure` | **Clean anime-in-real photography** | `Krea_2_in_real_krea2` + `light_c1-st2000` + `krea2_detail_slider` | See above |
 | `bold_inked_realism` | **Bold inked anime realism** | `krea2_bold_inked_anime_realism.safetensors` + `krea2_detail_slider` | [HF: ilkerzgi](https://huggingface.co/ilkerzgi/krea-2-bold-inked-anime-realism-lora) |
 | `luminous_anime_film` | **Luminous anime movie lighting** | `krea2_luminous_anime_film.safetensors` + `krea2_detail_slider` | [HF: ilkerzgi](https://huggingface.co/ilkerzgi/krea-2-luminous-anime-film-lora) |

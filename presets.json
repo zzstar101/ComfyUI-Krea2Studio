@@ -40,6 +40,32 @@
         { "file": "krea2-midj_c1-st3000.safetensors", "strength": 0.40 }
       ]
     },
+    "aurora_niji_luminous": {
+      "label": "极光旧梦·水嫩灵光 Niji7 (AURORAL 1.1 + 水嫩灵光 + z3zz4 v2 + kieed + light st7000)",
+      "description": "暖调电影光与通透水润 Niji7 上色：金色轮廓光、细腻胶片颗粒与清透日系唯美人像",
+      "trigger_prefix": "_snlg",
+      "trigger_suffix": "",
+      "loras": [
+        { "file": "z3zz4-k2-5_c1-st6000.safetensors", "strength": 0.55 },
+        { "file": "krea2_snlg_niji7.v2_c1-st6000.safetensors", "strength": 0.50 },
+        { "file": "krea2_aurora_nostalgia_v1.1.safetensors", "strength": 0.70 },
+        { "file": "kieed_v1_epoch20.safetensors", "strength": 0.40 },
+        { "file": "light_c1-st7000.safetensors", "strength": 0.40 }
+      ]
+    },
+    "aurora_niji_melancholy": {
+      "label": "极光旧梦·风郁犹存 Niji7 (AURORAL 1.1 + 风郁犹存 + z3zz4 v2 + kieed + light st7000)",
+      "description": "暖调电影光与情绪感 Niji7 笔触：偏文艺清冷故事感、柔和怀旧氛围与柔焦泛光",
+      "trigger_prefix": "fyyc_niji7",
+      "trigger_suffix": "",
+      "loras": [
+        { "file": "z3zz4-k2-5_c1-st6000.safetensors", "strength": 0.55 },
+        { "file": "krea2_fyyc_niji7_c1-st6000.safetensors", "strength": 0.50 },
+        { "file": "krea2_aurora_nostalgia_v1.1.safetensors", "strength": 0.70 },
+        { "file": "kieed_v1_epoch20.safetensors", "strength": 0.40 },
+        { "file": "light_c1-st7000.safetensors", "strength": 0.40 }
+      ]
+    },
     "inreal_pure": {
       "label": "实景摄影硬光纯享 (Krea in Real + light + Detail)",
       "description": "极致实景照片质感背景 + 干净利落二次元角色线稿，零多余画风干扰",
