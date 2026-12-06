@@ -30,7 +30,9 @@
   * `Krea2SeedControl`：统一主种子控制，同步一采与二采。
   * `Krea2MemoryCleaner`：阶段间自动执行 Python GC + CUDA 显存缓存清理，护航 16GB 内存机器。
 * **按预设一键下载脚本（`scripts/download_models.py`）**
-  * 支持**按预设只下需要的几个 LoRA**，自动校验 `.safetensors` 文件头、支持断点续传、自动重命名成 `presets.json` 所需的精确文件名，并内置国内魔搭 / `hf-mirror` 镜像分流。
+  * 支持**按预设只下需要的几个 LoRA**，同时支持 `nvfp4 / int8 / fp8 / bf16` 底座以及 `4x-UltraSharp` + `RealESRGAN_x4plus_anime_6B` 双超分模型；自动校验 `.safetensors` 文件头、断点续传、自动重命名，并内置国内魔搭 / `hf-mirror` 镜像分流。
+* **Agent 优先单命令 CLI 与全局 Skill（`scripts/krea2_gen.py` + `skills/krea2-studio/SKILL.md`）**
+  * 专为习惯在 **Antigravity / Claude Code / Codex** 里让 AI 写提示词并直接生图的用户打造：一条命令驱动 `1k / 2k二采 / 4k精修 / 参考图风格迁移 / 已有图超分`，自动共用 `presets.json`，且 ComfyUI 未启动时自动以 16GB 安全模式拉起。
 
 ---
 
@@ -40,7 +42,7 @@
 * 最新版 **ComfyUI**（内置 `comfy-kitchen` 和 `comfy-aimdo`）。
   * **RTX 50 系显卡（Blackwell / `sm_120`）**：请使用 **PyTorch CUDA 13.0 (`cu130`)** 以开启原生硬件 `NVFP4` 加速，且**不要安装 `xformers`**（会降级 PyTorch 导致 `sm_120` 报错）。
 * 两个配套第三方节点（可用 ComfyUI-Manager 安装或直接 `git clone`）：
-  * [rgthree-comfy](https://github.com/rgthree/rgthree-comfy)（提供分组一键开关 `Fast Groups Bypasser` 与滑块对比 `ImageCompare`）
+  * [rgthree-comfy](https://github.com/rgthree/rgthree-comfy)（提供分组一键开关 `Fast Groups Bypasser`；注：滑块对比 `ImageCompare` 为 ComfyUI 原生自带）
   * [ComfyUI_UltimateSDUpscale](https://github.com/ssitu/ComfyUI_UltimateSDUpscale)（仅三阶 4K 分块精修需要）
 
 ### 2. 安装本节点包
@@ -60,8 +62,11 @@ git clone https://github.com/zzstar101/ComfyUI-Krea2Studio.git
 # 查看全部 11 套内置预设及包含的 LoRA
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --list
 
-# 推荐新手起步：下载 NVFP4 底座 + 主力「实景二次元肖像」预设
+# 推荐新手起步：下载 NVFP4 底座（含 4x-UltraSharp 与 RealESRGAN_anime 双超分）+ 主力「实景二次元肖像」预设
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-base --precision nvfp4 --preset inreal_kieed_mugi --region cn
+
+# 可选：顺手拉取官方风格参考 LoRA（用于 --style-ref）
+python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-style-ref --region cn
 
 # 同时下载「五画师厚涂光影」预设
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --preset wlop_rella_z3zz4 wlop_rella_midj --region cn
@@ -72,15 +77,40 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --preset all 
 
 > **显存精度选择（`--precision`）**：
 > * `nvfp4`：推荐 **RTX 50 系 12GB+ 显存**（需 PyTorch `cu130`，主模型约 7.2 GB）
-> * `fp8`：推荐 **RTX 40 系 / 16GB–24GB 显存**（主模型约 13.1 GB）
+> * `int8`：推荐 **RTX 40 系 / 16GB–24GB 显存**（`krea2_turbo_int8_convrot`，约 13.5 GB，画质与显存最均衡）
+> * `fp8`：标准 8-bit 版，适合 **RTX 40 系 / 16GB–24GB 显存**（主模型约 13.1 GB）
 > * `bf16`：推荐 **32GB+ 大显存**（RTX 5090 / A100 / H100，原版无损约 26.3 GB）
 
 ### 4. 导入 Master 工作流开玩
 
 重启 ComfyUI，把 `workflows/Krea2_Studio_Master_Workflow.json` 直接拖进浏览器画布即可。
 
-* **16GB 系统内存防爆建议**：启动 ComfyUI 时推荐加 `--reserve-vram 1.5 --cache-none`，并在 Windows 非系统盘开 24GB–32GB 虚拟内存。
+* **16GB 系统内存防爆建议**：启动 ComfyUI 时推荐加 `--reserve-vram 2.0 --cache-none`，并在 Windows 非系统盘开 24GB–32GB 虚拟内存。
 * **Krea 2 Turbo 黄金参数**：保持 **Steps = 8**、**CFG = 1.0–1.5**（切忌把 CFG 拉高）。
+
+---
+
+## 配合 AI Agent 自动写词生图（CLI + Skill）
+
+如果你平时更习惯在 **Antigravity / Claude Code / Codex** 里让 AI 自动写 4 物理锚点提示词并生图：
+
+1. 将本仓库里的 `skills/krea2-studio/` 整个目录复制到你的 Agent 全局技能目录（如 `~/.agents/skills/krea2-studio/`）。
+2. 或者在终端直接用一条命令调用 `scripts/krea2_gen.py`（自动识别本地已安装的 `nvfp4 / int8 / fp8 / bf16` 底座）：
+
+```bash
+# 查看所有配方
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py --list-presets
+
+# 一键生成 2K 二采成片（默认 1K 一采 -> 2K 二采）
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
+  --preset inreal_kieed_mugi --aspect 9:16 --mode 2k \
+  --prompt "Extreme low-angle 14mm ultra-wide shot..."
+
+# 把挑好的 2K 满意图精修超分到 4K（支持 4x-UltraSharp.pth 或 RealESRGAN_x4plus_anime_6B.pth）
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
+  --upscale-image output/my_render_p2_2k_00001_.png --upscale-by 2.0 \
+  --upscale-model 4x-UltraSharp.pth --preset inreal_kieed_mugi
+```
 
 ---
 
@@ -88,8 +118,9 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --preset all 
 
 本仓库不包含任何模型权重文件，所有权重均由脚本从原作者公开仓库直连拉取或由用户自行前往原页下载：
 
-* **Krea 2 Turbo / Qwen3-VL-4B / Qwen-Image VAE**：[Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2)（原模型作者 [Krea AI](https://huggingface.co/krea/Krea-2-Turbo)）
+* **Krea 2 Turbo / Qwen3-VL-4B / Qwen-Image VAE / 风格参考 LoRA**：[Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2)（原模型作者 [Krea AI](https://huggingface.co/krea/Krea-2-Turbo)）
 * **4x-UltraSharp**：[Kim2091/UltraSharp](https://huggingface.co/Kim2091/UltraSharp)
+* **RealESRGAN_x4plus_anime_6B**：[xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN/releases)
 
 | 预设名称（`--preset`） | 风格定位 | 包含 LoRA 及权重 | 原出处链接 |
 | :--- | :--- | :--- | :--- |

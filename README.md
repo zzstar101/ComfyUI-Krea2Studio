@@ -30,7 +30,9 @@ A lightweight **ComfyUI custom node pack & all-in-one Master Workflow** engineer
   * `Krea2SeedControl` — Single unified seed controller synced across Pass 1 & Pass 2.
   * `Krea2MemoryCleaner` — Pass-through GC & CUDA cache guard between passes for 16GB RAM setups.
 * **Preset Model Downloader (`scripts/download_models.py`)**
-  * Download only the exact LoRAs for your chosen preset (or all presets + base weights), automatically renamed to match `presets.json`, with resume support, `.safetensors` validation, and global/China mirrors.
+  * Download only the exact LoRAs for your chosen preset (or all presets + base weights, `int8` / `fp8` / `nvfp4` / `bf16`, `4x-UltraSharp` + `RealESRGAN_x4plus_anime_6B`), automatically renamed to match `presets.json`, with resume support, `.safetensors` validation, and global/China mirrors.
+* **Agent-First CLI & Skill (`scripts/krea2_gen.py` + `skills/krea2-studio/SKILL.md`)**
+  * Drive your local ComfyUI from **Claude Code / Antigravity / Codex** or any terminal with a single command (`1k`, `2k` 2-pass, `4k` tiled upscale, `--upscale-image`, `--style-ref`), sharing the exact same `presets.json` and auto-starting ComfyUI in 16GB-RAM-safe mode if stopped.
 
 ---
 
@@ -40,7 +42,7 @@ A lightweight **ComfyUI custom node pack & all-in-one Master Workflow** engineer
 * Up-to-date **ComfyUI** with native Krea 2 support (`comfy-kitchen` + `comfy-aimdo`).
   * **RTX 50-series (Blackwell, `sm_120`)**: Install **PyTorch CUDA 13.0 (`cu130`)** for native hardware-accelerated `NVFP4`, and **do not install `xformers`** (it can downgrade PyTorch and break `sm_120`).
 * Required third-party custom nodes (install via **ComfyUI-Manager** or `git clone`):
-  * [rgthree-comfy](https://github.com/rgthree/rgthree-comfy) (for `Fast Groups Bypasser` and `ImageCompare`)
+  * [rgthree-comfy](https://github.com/rgthree/rgthree-comfy) (for `Fast Groups Bypasser`; note that `ImageCompare` is built into ComfyUI natively)
   * [ComfyUI_UltimateSDUpscale](https://github.com/ssitu/ComfyUI_UltimateSDUpscale) (for optional Pass 3 4K tiled upscale)
 
 ### 2. Install `ComfyUI-Krea2Studio`
@@ -60,8 +62,11 @@ Use the bundled downloader from your `ComfyUI` root directory:
 # Inspect all 11 built-in presets
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --list
 
-# Recommended starter: Base models (NVFP4) + main anime-in-real preset
+# Recommended starter: Base models (NVFP4 + 4x-UltraSharp + RealESRGAN anime) + main anime-in-real preset
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-base --precision nvfp4 --preset inreal_kieed_mugi
+
+# Optional: also pull official style-reference LoRA (for --style-ref)
+python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-style-ref
 
 # Download multiple presets (e.g., 5-artist WLOP+Rella+z3zz4 cocktail)
 python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --preset inreal_kieed_mugi wlop_rella_z3zz4
@@ -72,15 +77,40 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-base -
 
 > **GPU Precision Guide (`--precision`)**:
 > * `nvfp4`: Best for **RTX 50-series (12GB+ VRAM)** with PyTorch `cu130` (~7.2 GB DiT).
-> * `fp8`: Best for **RTX 40-series / 16GB–24GB VRAM** (~13.1 GB DiT).
+> * `int8`: Best quality/VRAM balance for **RTX 40-series / 16GB–24GB VRAM** (`krea2_turbo_int8_convrot`, ~13.5 GB DiT).
+> * `fp8`: Fast standard 8-bit option for **RTX 40-series / 16GB–24GB VRAM** (~13.1 GB DiT).
 > * `bf16`: Best for **32GB+ VRAM** (RTX 5090 / A100 / H100, ~26.3 GB DiT).
 
 ### 4. Load the Master Workflow
 
 Restart ComfyUI, then drag and drop `workflows/Krea2_Studio_Master_Workflow.json` into the ComfyUI browser window.
 
-* **16GB RAM tip**: Launch ComfyUI with `--reserve-vram 1.5 --cache-none` if running Pass 1 + Pass 2 continuously on 16GB system RAM.
+* **16GB RAM tip**: Launch ComfyUI with `--reserve-vram 2.0 --cache-none` if running Pass 1 + Pass 2 continuously on 16GB system RAM.
 * **Krea 2 Turbo sweet-spot settings**: Keep **Steps = 8** and **CFG = 1.0–1.5**.
+
+---
+
+## Use with AI Agents (CLI + Skill)
+
+Prefer letting an AI coding agent write 4-physical-anchor prompts and trigger local renders automatically?
+
+1. **Copy the bundled Skill** `skills/krea2-studio/` into your agent's global skills folder (e.g., `~/.agents/skills/krea2-studio/`).
+2. **Or call `scripts/krea2_gen.py` directly from any terminal**:
+
+```bash
+# List all presets
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py --list-presets
+
+# One-command 2K (Pass 1 1K -> Pass 2 2K) generation (auto-detects nvfp4/int8/fp8/bf16)
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
+  --preset inreal_kieed_mugi --aspect 9:16 --mode 2k \
+  --prompt "Extreme low-angle 14mm ultra-wide shot..."
+
+# Upscale any favorite 2K render to 4K cleanly (supports 4x-UltraSharp.pth or RealESRGAN_x4plus_anime_6B.pth)
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
+  --upscale-image output/my_render_p2_2k_00001_.png --upscale-by 2.0 \
+  --upscale-model 4x-UltraSharp.pth --preset inreal_kieed_mugi
+```
 
 ---
 
@@ -89,8 +119,9 @@ Restart ComfyUI, then drag and drop `workflows/Krea2_Studio_Master_Workflow.json
 All model weights remain hosted at their original creators' repositories (no weights are re-uploaded here):
 
 ### Base Models
-* **Krea 2 Turbo / Qwen3-VL-4B / Qwen-Image VAE**: [Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2) (original weights by [Krea AI](https://huggingface.co/krea/Krea-2-Turbo))
+* **Krea 2 Turbo / Qwen3-VL-4B / Qwen-Image VAE / Style Reference**: [Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2) (original weights by [Krea AI](https://huggingface.co/krea/Krea-2-Turbo))
 * **4x-UltraSharp**: [Kim2091/UltraSharp](https://huggingface.co/Kim2091/UltraSharp)
+* **RealESRGAN_x4plus_anime_6B**: [xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN/releases)
 
 ### Preset LoRA Reference Table
 

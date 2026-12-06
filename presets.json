@@ -15,7 +15,7 @@
     },
     "wlop_rella_z3zz4": {
       "label": "五画师厚涂光影 (WLOP + wooupp + light + Rella + z3zz4)",
-      "description": "截图1原版调色盘：极强逆光发丝轮廓光、色散与高审美画集厚涂感",
+      "description": "经典五画师厚涂光影配方：极强逆光发丝轮廓光、色散与高审美画集厚涂感",
       "trigger_prefix": "",
       "trigger_suffix": "",
       "loras": [
@@ -28,7 +28,7 @@
     },
     "wlop_rella_midj": {
       "label": "五画师+MJ高质感 (WLOP + wooupp + light + Rella + z3zz4 + MIDJ)",
-      "description": "截图3配方：在五画师基础上叠加 Midjourney 电影级构图与色彩层次",
+      "description": "五画师 + Midjourney 电影质感配方：在五画师基础上叠加电影级构图与色彩层次",
       "trigger_prefix": "",
       "trigger_suffix": "",
       "loras": [
