@@ -4,12 +4,33 @@
 
 专为 **Krea 2 Turbo** 打造的轻量级 **ComfyUI 自定义节点包与三阶 Master 工作流** —— 集成 11 套多画师 LoRA 一键预设、面向 Qwen3-VL 的**四物理锚点提示词拼装器**，以及专为 **12GB 显存 + 16GB 内存优化防爆的 `1K 一采 → 2K 二采 → 可选 4K 三阶` 完整工作流**。
 
+## 实拍样图展示（16:9 原生 4K 流水线）
+
+| `inreal_kieed_mugi` — 实景二次元硬光摄影 | `wlop_rella_z3zz4` — 五画师逆光厚涂插画 |
+| :---: | :---: |
+| ![实景二次元 16:9 4K 样图](assets/showcase_inreal_4k.jpg) | ![五画师厚涂 16:9 4K 样图](assets/showcase_painterly_4k.jpg) |
+| **1K → 2K（`70.7s`）→ 4K `4096×2304`（`253.3s`）** | **1K → 2K（`75.1s`）→ 4K `4096×2304`（`243.8s`）** |
+
 <p align="center">
-  <img src="assets/demo_cyberpunk_teashop.jpg" width="460" alt="RTX 5070 Ti 笔记本本地 14 秒实跑 Krea 2 Turbo NVFP4 样图" />
+  <em>两张均为原创角色，在单卡 <strong>RTX 5070 Ti Laptop（12GB 显存 / 16GB 内存，原生 NVFP4）</strong> 本地实跑：四物理锚点提示词 + <code>4x-UltraSharp</code> 4K 分块精修（为加快网页加载，展示图由原生 4096×2304 PNG 导出为 2560×1440，点击可查看大图）。</em>
 </p>
-<p align="center">
-  <em>RTX 5070 Ti Laptop（12GB 显存，原生 NVFP4）本地实测：1024×1024 / 8 步，采样仅约 14 秒。</em>
-</p>
+
+<details>
+<summary>展开查看两张 4K 样图的一键复现 CLI 命令</summary>
+
+```bash
+# 1) 实景二次元·海边黄金时刻电车站（2K -> 4K）
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
+  --preset inreal_kieed_mugi --aspect 16:9 --scale2 1.6 --mode 4k --seed 2026881 \
+  --prompt "Extreme low-angle 14mm ultra-wide candid photograph placed inches above a rain-slicked seaside concrete station platform looking steeply upward during golden hour. An original anime young woman with windswept dark chestnut hair tied in a loose side braid and warm amber eyes, wearing a crisp white summer shirt with a fluttering navy ribbon and open light denim jacket, leaning forward with a bright candid smile while thrusting a cold condensation-beaded glass lemon soda bottle straight toward the foreground lens with explosive foreshortening, sparkling water droplets catching the sun. Weathered concrete seawall barriers, overhead steel railway catenary poles, crisscrossing power lines, weathered blue platform railings, and sparkling ocean waves beneath towering summer cumulus clouds curve dramatically inward along the wide-angle lens. Blazing late-afternoon golden sunlight slashes crisp ink-black hard shadows across her cheek, collarbone, and the wet puddle-covered concrete below, with vivid rainbow prism lens flare streaks welding her hand-drawn cel-shaded figure seamlessly into the photorealistic coastal scene."
+
+# 2) 五画师厚涂·黄昏哥特玻璃穹顶星灯（2K -> 4K）
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
+  --preset wlop_rella_z3zz4 --aspect 16:9 --scale2 1.6 --mode 4k --seed 2026889 \
+  --prompt "Dramatic low-angle 16mm ultra-wide cinematic anime illustration looking upward from inches above a mirror-still flooded marble floor inside a towering gothic glass conservatory at twilight. An original ethereal young woman standing gracefully in shallow rippling water, with flowing pearl-white hair fanning into luminous translucent strands and clear radiant teal-gold eyes gazing softly toward the viewer, dressed in an intricate midnight-blue and ivory embroidered cloak with delicate gold filigree trims; she holds an ornate glowing antique brass-and-crystal star lantern forward toward the bottom-left foreground lens with explosive foreshortening, golden sparks and drifting white flower petals swirling through the air. Soaring arched iron-and-glass dome ribs, suspended antique brass astrolabes, billowing ivory silk drapes, ivy-wrapped stone pillars, and tall gothic arched windows curve dramatically inward toward a glowing indigo-and-amber sunset sky bursting with volumetric light rays. Blinding warm twilight backlight ignites razor-bright golden halo rim light along every loose strand of her hair and cloak edges, casting cool cobalt shadows, vivid chromatic rainbow prism flares, mirror-sharp reflections across the shallow water below, and rich expressive painterly brushwork."
+```
+
+</details>
 
 ---
 

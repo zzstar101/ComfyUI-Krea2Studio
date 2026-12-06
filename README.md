@@ -4,12 +4,33 @@
 
 A lightweight **ComfyUI custom node pack & all-in-one Master Workflow** engineered for **Krea 2 Turbo** — featuring one-click multi-LoRA artist presets, a **4-Physical-Anchor prompt builder** tailored for Krea 2's Qwen3-VL encoder, and a **16GB-RAM / 12GB-VRAM-safe 1K → 2K → 4K pipeline**.
 
+## Showcase (16:9 Native 4K Pipeline)
+
+| `inreal_kieed_mugi` — Anime-in-Real Hard-Light Photography | `wlop_rella_z3zz4` — 5-Artist Backlit Painterly Illustration |
+| :---: | :---: |
+| ![Anime-in-Real 16:9 4K Showcase](assets/showcase_inreal_4k.jpg) | ![5-Artist Painterly 16:9 4K Showcase](assets/showcase_painterly_4k.jpg) |
+| **1K → 2K (`70.7s`) → 4K `4096×2304` (`253.3s`)** | **1K → 2K (`75.1s`) → 4K `4096×2304` (`243.8s`)** |
+
 <p align="center">
-  <img src="assets/demo_cyberpunk_teashop.jpg" width="460" alt="Krea 2 Turbo NVFP4 1024x1024 render in 14s on RTX 5070 Ti Laptop" />
+  <em>100% original characters rendered locally on a single <strong>RTX 5070 Ti Laptop GPU (12GB VRAM, 16GB RAM, native NVFP4)</strong> via our 4-Physical-Anchor formula + <code>4x-UltraSharp</code> tiled 4K pass. Click either image to inspect full preview (2560×1440 web export from native 4096×2304 PNG).</em>
 </p>
-<p align="center">
-  <em>1024×1024 (8 steps) generated locally in ~14s sampling time on RTX 5070 Ti Laptop (12GB VRAM, native NVFP4).</em>
-</p>
+
+<details>
+<summary>Reproduce both showcase renders via CLI</summary>
+
+```bash
+# 1) Anime-in-Real Seaside Golden Hour (2K -> 4K)
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
+  --preset inreal_kieed_mugi --aspect 16:9 --scale2 1.6 --mode 4k --seed 2026881 \
+  --prompt "Extreme low-angle 14mm ultra-wide candid photograph placed inches above a rain-slicked seaside concrete station platform looking steeply upward during golden hour. An original anime young woman with windswept dark chestnut hair tied in a loose side braid and warm amber eyes, wearing a crisp white summer shirt with a fluttering navy ribbon and open light denim jacket, leaning forward with a bright candid smile while thrusting a cold condensation-beaded glass lemon soda bottle straight toward the foreground lens with explosive foreshortening, sparkling water droplets catching the sun. Weathered concrete seawall barriers, overhead steel railway catenary poles, crisscrossing power lines, weathered blue platform railings, and sparkling ocean waves beneath towering summer cumulus clouds curve dramatically inward along the wide-angle lens. Blazing late-afternoon golden sunlight slashes crisp ink-black hard shadows across her cheek, collarbone, and the wet puddle-covered concrete below, with vivid rainbow prism lens flare streaks welding her hand-drawn cel-shaded figure seamlessly into the photorealistic coastal scene."
+
+# 2) 5-Artist Backlit Gothic Conservatory (2K -> 4K)
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
+  --preset wlop_rella_z3zz4 --aspect 16:9 --scale2 1.6 --mode 4k --seed 2026889 \
+  --prompt "Dramatic low-angle 16mm ultra-wide cinematic anime illustration looking upward from inches above a mirror-still flooded marble floor inside a towering gothic glass conservatory at twilight. An original ethereal young woman standing gracefully in shallow rippling water, with flowing pearl-white hair fanning into luminous translucent strands and clear radiant teal-gold eyes gazing softly toward the viewer, dressed in an intricate midnight-blue and ivory embroidered cloak with delicate gold filigree trims; she holds an ornate glowing antique brass-and-crystal star lantern forward toward the bottom-left foreground lens with explosive foreshortening, golden sparks and drifting white flower petals swirling through the air. Soaring arched iron-and-glass dome ribs, suspended antique brass astrolabes, billowing ivory silk drapes, ivy-wrapped stone pillars, and tall gothic arched windows curve dramatically inward toward a glowing indigo-and-amber sunset sky bursting with volumetric light rays. Blinding warm twilight backlight ignites razor-bright golden halo rim light along every loose strand of her hair and cloak edges, casting cool cobalt shadows, vivid chromatic rainbow prism flares, mirror-sharp reflections across the shallow water below, and rich expressive painterly brushwork."
+```
+
+</details>
 
 ---
 
