@@ -1,0 +1,14 @@
+[project]
+name = "comfyui-krea2studio"
+description = "Krea 2 Studio for ComfyUI: One-click multi-LoRA presets, 4-physical-anchor Qwen3-VL prompt builder, 16GB-RAM-safe 1K->2K->4K Master Workflow, and preset model downloader."
+version = "1.0.0"
+license = { file = "LICENSE" }
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/zzstar101/ComfyUI-Krea2Studio"
+
+[tool.comfy]
+PublisherId = "zzstar101"
+DisplayName = "ComfyUI Krea 2 Studio"
+Icon = ""

@@ -1,0 +1,120 @@
+{
+  "presets": {
+    "inreal_kieed_mugi": {
+      "label": "实景二次元肖像 (Krea in Real + kieed + Mugi + light + Detail)",
+      "description": "主力推荐！二次元角色无缝融入真实物理摄影光影，肤质水珠与棱镜炫光表现极佳",
+      "trigger_prefix": "Kani2reR",
+      "trigger_suffix": "",
+      "loras": [
+        { "file": "Krea_2_in_real_krea2.safetensors", "strength": 0.75 },
+        { "file": "kieed_v1_epoch20.safetensors", "strength": 0.55 },
+        { "file": "Krea-2-Turbo_MTaiArt_AnimePortrait_Style_Mugi_v1.0_c1-st7000.safetensors", "strength": 0.50 },
+        { "file": "light_c1-st2000.safetensors", "strength": 0.35 },
+        { "file": "krea2_detail_slider.safetensors", "strength": 0.35 }
+      ]
+    },
+    "wlop_rella_z3zz4": {
+      "label": "五画师厚涂光影 (WLOP + wooupp + light + Rella + z3zz4)",
+      "description": "截图1原版调色盘：极强逆光发丝轮廓光、色散与高审美画集厚涂感",
+      "trigger_prefix": "",
+      "trigger_suffix": "",
+      "loras": [
+        { "file": "krea2_wlop_v1_000006000.safetensors", "strength": 0.40 },
+        { "file": "wooupp_c1-st8000.safetensors", "strength": 0.60 },
+        { "file": "light_c1-st2000.safetensors", "strength": 0.55 },
+        { "file": "Krea2Rella_c1-st8000.safetensors", "strength": 0.40 },
+        { "file": "z3zz4-k2-4_c1-st5000.safetensors", "strength": 0.70 }
+      ]
+    },
+    "wlop_rella_midj": {
+      "label": "五画师+MJ高质感 (WLOP + wooupp + light + Rella + z3zz4 + MIDJ)",
+      "description": "截图3配方：在五画师基础上叠加 Midjourney 电影级构图与色彩层次",
+      "trigger_prefix": "",
+      "trigger_suffix": "",
+      "loras": [
+        { "file": "krea2_wlop_v1_000006000.safetensors", "strength": 0.35 },
+        { "file": "wooupp_c1-st8000.safetensors", "strength": 0.50 },
+        { "file": "light_c1-st2000.safetensors", "strength": 0.50 },
+        { "file": "Krea2Rella_c1-st8000.safetensors", "strength": 0.40 },
+        { "file": "z3zz4-k2-4_c1-st5000.safetensors", "strength": 0.60 },
+        { "file": "krea2-midj_c1-st3000.safetensors", "strength": 0.40 }
+      ]
+    },
+    "inreal_pure": {
+      "label": "实景摄影硬光纯享 (Krea in Real + light + Detail)",
+      "description": "极致实景照片质感背景 + 干净利落二次元角色线稿，零多余画风干扰",
+      "trigger_prefix": "Kani2reR",
+      "trigger_suffix": "",
+      "loras": [
+        { "file": "Krea_2_in_real_krea2.safetensors", "strength": 0.95 },
+        { "file": "light_c1-st2000.safetensors", "strength": 0.35 },
+        { "file": "krea2_detail_slider.safetensors", "strength": 0.35 }
+      ]
+    },
+    "bold_inked_realism": {
+      "label": "粗墨线实景融合 (Bold Inked Anime Realism)",
+      "description": "单LoRA高稳态：硬朗墨线二次元角色 + 强烈阳光硬影与超广角实景",
+      "trigger_prefix": "",
+      "trigger_suffix": "bold inked anime realism style",
+      "loras": [
+        { "file": "krea2_bold_inked_anime_realism.safetensors", "strength": 0.95 },
+        { "file": "krea2_detail_slider.safetensors", "strength": 0.30 }
+      ]
+    },
+    "luminous_anime_film": {
+      "label": "剧场版通透光影 (Luminous Anime Film)",
+      "description": "新海诚/京都动画级通透晴空、云层与柔和电影光感",
+      "trigger_prefix": "",
+      "trigger_suffix": "luminous anime film style",
+      "loras": [
+        { "file": "krea2_luminous_anime_film.safetensors", "strength": 1.00 },
+        { "file": "krea2_detail_slider.safetensors", "strength": 0.30 }
+      ]
+    },
+    "cel_daytime_anime": {
+      "label": "晴日赛璐珞动漫 (Cel-Shaded Daytime)",
+      "description": "干净锐利的日间赛璐珞平涂与明暗硬阴影",
+      "trigger_prefix": "",
+      "trigger_suffix": "cel shaded daytime anime style",
+      "loras": [
+        { "file": "krea2_cel_shaded_daytime_anime.safetensors", "strength": 1.00 }
+      ]
+    },
+    "neon_crystal_anime": {
+      "label": "现代晶透插画 (Neon Crystal Anime)",
+      "description": "华丽高饱和现代二次元立绘、炫光与水珠细节",
+      "trigger_prefix": "",
+      "trigger_suffix": "",
+      "loras": [
+        { "file": "krea2_anime_neon_crystal.safetensors", "strength": 0.95 },
+        { "file": "krea2_detail_slider.safetensors", "strength": 0.30 }
+      ]
+    },
+    "retro_90s_anime": {
+      "label": "90年代复古胶片动漫 (Retro Anime)",
+      "description": "官方复古手绘赛璐珞与怀旧紫色胶片颗粒质感",
+      "trigger_prefix": "",
+      "trigger_suffix": "purple retro anime style",
+      "loras": [
+        { "file": "krea2_retroanime.safetensors", "strength": 0.90 }
+      ]
+    },
+    "photoreal_cinema": {
+      "label": "纯写实摄影 (Realism + Detail Slider)",
+      "description": "不加二次元画风，用于真实人像/建筑/产品/科幻实拍摄影",
+      "trigger_prefix": "",
+      "trigger_suffix": "",
+      "loras": [
+        { "file": "krea2_detail_slider.safetensors", "strength": 0.35 },
+        { "file": "krea2_realism_slider.safetensors", "strength": 0.35 }
+      ]
+    },
+    "none": {
+      "label": "纯裸模 (无 LoRA)",
+      "description": "直接运行 Krea 2 Turbo NVFP4 原生底座",
+      "trigger_prefix": "",
+      "trigger_suffix": "",
+      "loras": []
+    }
+  }
+}

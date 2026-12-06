@@ -1,0 +1,117 @@
+# ComfyUI-Krea2Studio
+
+[English](README.md) | [简体中文](README_CN.md)
+
+A lightweight **ComfyUI custom node pack & all-in-one Master Workflow** engineered for **Krea 2 Turbo** — featuring one-click multi-LoRA artist presets, a **4-Physical-Anchor prompt builder** tailored for Krea 2's Qwen3-VL encoder, and a **16GB-RAM / 12GB-VRAM-safe 1K → 2K → 4K pipeline**.
+
+<p align="center">
+  <img src="assets/demo_cyberpunk_teashop.jpg" width="460" alt="Krea 2 Turbo NVFP4 1024x1024 render in 14s on RTX 5070 Ti Laptop" />
+</p>
+<p align="center">
+  <em>1024×1024 (8 steps) generated locally in ~14s sampling time on RTX 5070 Ti Laptop (12GB VRAM, native NVFP4).</em>
+</p>
+
+---
+
+## Highlights
+
+* **One-Click Master Workflow (`workflows/Krea2_Studio_Master_Workflow.json`)**
+  * **Pass 1 (1K Base Composition)**: 8-step Krea 2 Turbo (`CFG = 1.0`, `euler` / `simple`).
+  * **Pass 2 (2K Highres Fix)**: Lightweight `lanczos 1.5x` upscale + tiled VAE (`VAEEncodeTiled` / `VAEDecodeTiled`) + shared single model chain (no model cloning in RAM!) + interactive **1K vs 2K slider comparison**.
+  * **Optional Pass 3 (4K Tiled Refinement)**: Bypassed by default (`Fast Groups Bypasser` to toggle on when you find a keeper), equipped with a **dedicated texture-only prompt** to prevent tile hallucinations.
+* **5 Lightweight Custom Nodes (Zero Extra Pip Dependencies)**
+  * `Krea2PresetLoraStack` — Switch between **11 curated multi-LoRA presets** with automatic trigger-word routing (`trigger_prefix` / `trigger_suffix`) and graceful skip on missing LoRAs.
+  * `Krea2FourAnchorPrompt` — Structured prompt builder implementing the **4 physical anchors** that Krea 2's Qwen3-VL text encoder responds to best:
+    1. **Locked camera focal length & ground height** (`14mm ultra-wide placed inches above...`)
+    2. **Explosive foreground foreshortening** (`thrust straight toward the foreground lens...`)
+    3. **Inward-curving dense environment** (`curve dramatically inward...`)
+    4. **Physical hard shadows & glass reflections** (anchoring anime characters cleanly into real lighting)
+  * `Krea2ResolutionPreset` — 6 curated 1MP sweet-spot aspect ratios (`896×1280`, `1280×720`, `1024×1024`, etc.).
+  * `Krea2SeedControl` — Single unified seed controller synced across Pass 1 & Pass 2.
+  * `Krea2MemoryCleaner` — Pass-through GC & CUDA cache guard between passes for 16GB RAM setups.
+* **Preset Model Downloader (`scripts/download_models.py`)**
+  * Download only the exact LoRAs for your chosen preset (or all presets + base weights), automatically renamed to match `presets.json`, with resume support, `.safetensors` validation, and global/China mirrors.
+
+---
+
+## Installation
+
+### 1. Prerequisites
+* Up-to-date **ComfyUI** with native Krea 2 support (`comfy-kitchen` + `comfy-aimdo`).
+  * **RTX 50-series (Blackwell, `sm_120`)**: Install **PyTorch CUDA 13.0 (`cu130`)** for native hardware-accelerated `NVFP4`, and **do not install `xformers`** (it can downgrade PyTorch and break `sm_120`).
+* Required third-party custom nodes (install via **ComfyUI-Manager** or `git clone`):
+  * [rgthree-comfy](https://github.com/rgthree/rgthree-comfy) (for `Fast Groups Bypasser` and `ImageCompare`)
+  * [ComfyUI_UltimateSDUpscale](https://github.com/ssitu/ComfyUI_UltimateSDUpscale) (for optional Pass 3 4K tiled upscale)
+
+### 2. Install `ComfyUI-Krea2Studio`
+
+```bash
+cd ComfyUI/custom_nodes
+git clone https://github.com/zzstar101/ComfyUI-Krea2Studio.git
+```
+
+No extra `pip install` needed — `ComfyUI-Krea2Studio` uses only ComfyUI & PyTorch built-ins.
+
+### 3. Download Models & Preset LoRAs
+
+Use the bundled downloader from your `ComfyUI` root directory:
+
+```bash
+# Inspect all 11 built-in presets
+python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --list
+
+# Recommended starter: Base models (NVFP4) + main anime-in-real preset
+python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-base --precision nvfp4 --preset inreal_kieed_mugi
+
+# Download multiple presets (e.g., 5-artist WLOP+Rella+z3zz4 cocktail)
+python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --preset inreal_kieed_mugi wlop_rella_z3zz4
+
+# China mainland users (uses ModelScope / hf-mirror mirrors)
+python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-base --precision nvfp4 --preset inreal_kieed_mugi --region cn
+```
+
+> **GPU Precision Guide (`--precision`)**:
+> * `nvfp4`: Best for **RTX 50-series (12GB+ VRAM)** with PyTorch `cu130` (~7.2 GB DiT).
+> * `fp8`: Best for **RTX 40-series / 16GB–24GB VRAM** (~13.1 GB DiT).
+> * `bf16`: Best for **32GB+ VRAM** (RTX 5090 / A100 / H100, ~26.3 GB DiT).
+
+### 4. Load the Master Workflow
+
+Restart ComfyUI, then drag and drop `workflows/Krea2_Studio_Master_Workflow.json` into the ComfyUI browser window.
+
+* **16GB RAM tip**: Launch ComfyUI with `--reserve-vram 1.5 --cache-none` if running Pass 1 + Pass 2 continuously on 16GB system RAM.
+* **Krea 2 Turbo sweet-spot settings**: Keep **Steps = 8** and **CFG = 1.0–1.5**.
+
+---
+
+## Included Presets & Model Credits
+
+All model weights remain hosted at their original creators' repositories (no weights are re-uploaded here):
+
+### Base Models
+* **Krea 2 Turbo / Qwen3-VL-4B / Qwen-Image VAE**: [Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2) (original weights by [Krea AI](https://huggingface.co/krea/Krea-2-Turbo))
+* **4x-UltraSharp**: [Kim2091/UltraSharp](https://huggingface.co/Kim2091/UltraSharp)
+
+### Preset LoRA Reference Table
+
+| Preset Key | Style Focus | Included LoRAs (`models/loras/`) | Original Source |
+| :--- | :--- | :--- | :--- |
+| `inreal_kieed_mugi` | **Anime character in real lighting** (Default) | `Krea_2_in_real_krea2.safetensors` (`0.75`)<br>`kieed_v1_epoch20.safetensors` (`0.55`)<br>`Krea-2-Turbo_MTaiArt_AnimePortrait_Style_Mugi_v1.0_c1-st7000.safetensors` (`0.50`)<br>`light_c1-st2000.safetensors` (`0.35`)<br>`krea2_detail_slider.safetensors` (`0.35`) | [Civitai #1979448](https://civitai.com/models/1979448?modelVersionId=3341474) / [ModelScope](https://www.modelscope.cn/models/hdsmlz/Krea_2_in_real_krea2)<br>[ModelScope](https://www.modelscope.cn/models/zxcasdwetg15973/kieed_v1_epoch20)<br>[ModelScope](https://www.modelscope.cn/models/Q491791643/Krea-2-Turbo_MTaiArt_AnimePortrait_Style_Mugi_v1.0)<br>[Civitai #2908126](https://civitai.com/models/2908126?modelVersionId=3289034) / [ModelScope](https://www.modelscope.cn/models/bakaff/light)<br>[Civitai #2729908](https://civitai.com/models/2729908?modelVersionId=3068874) |
+| `wlop_rella_z3zz4` | **5-Artist painterly backlit cocktail** | `krea2_wlop_v1_000006000.safetensors` (`0.40`)<br>`wooupp_c1-st8000.safetensors` (`0.60`)<br>`light_c1-st2000.safetensors` (`0.55`)<br>`Krea2Rella_c1-st8000.safetensors` (`0.40`)<br>`z3zz4-k2-4_c1-st5000.safetensors` (`0.70`) | [Civitai #2734525](https://civitai.com/models/2734525?modelVersionId=3074629) / [HF](https://huggingface.co/RunningHubAI/rh-krea2-wlop-lora)<br>[ModelScope](https://www.modelscope.cn/models/zixin666/wooupp)<br>[ModelScope](https://www.modelscope.cn/models/bakaff/light)<br>[Civitai #2752705](https://civitai.com/models/2752705?modelVersionId=3096998) / [HF](https://huggingface.co/RunningHubAI/rh-krea2-rella-style-lora)<br>[Civitai #2771337](https://civitai.com/models/2771337?modelVersionId=3120222) / [ModelScope](https://www.modelscope.cn/models/storyaura/z3zz4-k2-4) |
+| `wlop_rella_midj` | **5-Artist + Midjourney aesthetics** | Same 5 artists + `krea2-midj_c1-st3000.safetensors` (`0.40`) | [ModelScope](https://www.modelscope.cn/models/fengmu/krea2-midj) |
+| `inreal_pure` | **Clean anime-in-real photography** | `Krea_2_in_real_krea2` + `light_c1-st2000` + `krea2_detail_slider` | See above |
+| `bold_inked_realism` | **Bold inked anime realism** | `krea2_bold_inked_anime_realism.safetensors` + `krea2_detail_slider` | [HF: ilkerzgi](https://huggingface.co/ilkerzgi/krea-2-bold-inked-anime-realism-lora) |
+| `luminous_anime_film` | **Luminous anime movie lighting** | `krea2_luminous_anime_film.safetensors` + `krea2_detail_slider` | [HF: ilkerzgi](https://huggingface.co/ilkerzgi/krea-2-luminous-anime-film-lora) |
+| `cel_daytime_anime` | **Crisp cel-shaded daytime anime** | `krea2_cel_shaded_daytime_anime.safetensors` | [HF: ilkerzgi](https://huggingface.co/ilkerzgi/krea-2-cel-shaded-daytime-anime-lora) |
+| `neon_crystal_anime` | **Modern crystal anime illustration** | `krea2_anime_neon_crystal.safetensors` + `krea2_detail_slider` | [HF: WarmBloodAban](https://huggingface.co/WarmBloodAban/Krea2-Anime-Style-Collection) |
+| `retro_90s_anime` | **Official 90s retro anime** | `krea2_retroanime.safetensors` | [HF: Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2) |
+| `photoreal_cinema` | **Pure photorealistic cinema** | `krea2_detail_slider` + `krea2_realism_slider` | [Civitai #2729908](https://civitai.com/models/2729908?modelVersionId=3068874) & [Civitai #2781697](https://civitai.com/models/2781697?modelVersionId=3132956) |
+| `none` | **Base Krea 2 Turbo (No LoRA)** | None | — |
+
+You can customize or add your own recipes directly in `presets.json`.
+
+---
+
+## License
+
+Code and workflow JSON are licensed under the [MIT License](LICENSE). Model weights and third-party LoRAs remain governed by their respective licenses.

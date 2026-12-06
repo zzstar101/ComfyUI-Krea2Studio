@@ -1,0 +1,114 @@
+# ComfyUI-Krea2Studio
+
+[English](README.md) | [简体中文](README_CN.md)
+
+专为 **Krea 2 Turbo** 打造的轻量级 **ComfyUI 自定义节点包与三阶 Master 工作流** —— 集成 11 套多画师 LoRA 一键预设、面向 Qwen3-VL 的**四物理锚点提示词拼装器**，以及专为 **12GB 显存 + 16GB 内存优化防爆的 `1K 一采 → 2K 二采 → 可选 4K 三阶` 完整工作流**。
+
+<p align="center">
+  <img src="assets/demo_cyberpunk_teashop.jpg" width="460" alt="RTX 5070 Ti 笔记本本地 14 秒实跑 Krea 2 Turbo NVFP4 样图" />
+</p>
+<p align="center">
+  <em>RTX 5070 Ti Laptop（12GB 显存，原生 NVFP4）本地实测：1024×1024 / 8 步，采样仅约 14 秒。</em>
+</p>
+
+---
+
+## 核心特性
+
+* **一套 Master 画布打通全流程（`workflows/Krea2_Studio_Master_Workflow.json`）**
+  * **一采（1K 定构图）**：Krea 2 Turbo 8 步出图（`CFG = 1.0`，`euler` / `simple`）。
+  * **二采（2K 轻量高清修复）**：不加载笨重 4x 超分模型、不在内存克隆第二份大模型；直接 `lanczos 1.5x` + 分块 VAE（`VAEEncodeTiled` / `VAEDecodeTiled`）+ **1K / 2K 滑块左右对比**，16GB 内存稳跑不卡死。
+  * **可选三阶（真·4K 分块精修）**：默认通过左上角 `Fast Groups Bypasser` 置灰关闭，抽到神图后点一下开启；单独配备**纯材质光影提示词**，彻底避免分块重绘时背景刷出多余人物或文字。
+* **5 个零额外依赖的轻量自研节点**
+  * `Krea2PresetLoraStack`（LoRA 预设切换器）：下拉框一键切换 **11 套多画师/二次元/实景配方**，自动输出对应触发词；若本地缺少某个 LoRA 会自动跳过并在终端提示下载命令，不报错崩图。
+  * `Krea2FourAnchorPrompt`（四物理锚点拼装器）：把 Qwen3-VL 最吃的那套物理镜头提示词做成可视化下拉模块：
+    1. **写死机位（焦段 + 离地高度）**
+    2. **破壁前景强透视**（冰镇汽水瓶 / 滑板底 / 胶片机 / 透明雨伞）
+    3. **高密度实景向心弯曲压迫**（`curve dramatically inward`）
+    4. **物理硬影 / 玻璃倒影 / 湿面反射**（把二次元角色自然“焊”进真实光影）
+  * `Krea2ResolutionPreset`：内置 6 种 Krea 2 1MP 甜点画幅（`896×1280`、`1280×720`、`1024×1024` 等）。
+  * `Krea2SeedControl`：统一主种子控制，同步一采与二采。
+  * `Krea2MemoryCleaner`：阶段间自动执行 Python GC + CUDA 显存缓存清理，护航 16GB 内存机器。
+* **按预设一键下载脚本（`scripts/download_models.py`）**
+  * 支持**按预设只下需要的几个 LoRA**，自动校验 `.safetensors` 文件头、支持断点续传、自动重命名成 `presets.json` 所需的精确文件名，并内置国内魔搭 / `hf-mirror` 镜像分流。
+
+---
+
+## 安装与上手
+
+### 1. 环境准备
+* 最新版 **ComfyUI**（内置 `comfy-kitchen` 和 `comfy-aimdo`）。
+  * **RTX 50 系显卡（Blackwell / `sm_120`）**：请使用 **PyTorch CUDA 13.0 (`cu130`)** 以开启原生硬件 `NVFP4` 加速，且**不要安装 `xformers`**（会降级 PyTorch 导致 `sm_120` 报错）。
+* 两个配套第三方节点（可用 ComfyUI-Manager 安装或直接 `git clone`）：
+  * [rgthree-comfy](https://github.com/rgthree/rgthree-comfy)（提供分组一键开关 `Fast Groups Bypasser` 与滑块对比 `ImageCompare`）
+  * [ComfyUI_UltimateSDUpscale](https://github.com/ssitu/ComfyUI_UltimateSDUpscale)（仅三阶 4K 分块精修需要）
+
+### 2. 安装本节点包
+
+```bash
+cd ComfyUI/custom_nodes
+git clone https://github.com/zzstar101/ComfyUI-Krea2Studio.git
+```
+
+无需额外 `pip install`，纯 ComfyUI + PyTorch 原生实现。
+
+### 3. 一键下载底座模型与预设 LoRA
+
+在 `ComfyUI` 根目录下执行（国内网络强烈建议加上 `--region cn` 走魔搭/国内镜像高速直连）：
+
+```bash
+# 查看全部 11 套内置预设及包含的 LoRA
+python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --list
+
+# 推荐新手起步：下载 NVFP4 底座 + 主力「实景二次元肖像」预设
+python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-base --precision nvfp4 --preset inreal_kieed_mugi --region cn
+
+# 同时下载「五画师厚涂光影」预设
+python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --preset wlop_rella_z3zz4 wlop_rella_midj --region cn
+
+# 一键拉齐全部 11 套预设的 LoRA
+python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --preset all --region cn
+```
+
+> **显存精度选择（`--precision`）**：
+> * `nvfp4`：推荐 **RTX 50 系 12GB+ 显存**（需 PyTorch `cu130`，主模型约 7.2 GB）
+> * `fp8`：推荐 **RTX 40 系 / 16GB–24GB 显存**（主模型约 13.1 GB）
+> * `bf16`：推荐 **32GB+ 大显存**（RTX 5090 / A100 / H100，原版无损约 26.3 GB）
+
+### 4. 导入 Master 工作流开玩
+
+重启 ComfyUI，把 `workflows/Krea2_Studio_Master_Workflow.json` 直接拖进浏览器画布即可。
+
+* **16GB 系统内存防爆建议**：启动 ComfyUI 时推荐加 `--reserve-vram 1.5 --cache-none`，并在 Windows 非系统盘开 24GB–32GB 虚拟内存。
+* **Krea 2 Turbo 黄金参数**：保持 **Steps = 8**、**CFG = 1.0–1.5**（切忌把 CFG 拉高）。
+
+---
+
+## 内置预设与模型原出处致谢
+
+本仓库不包含任何模型权重文件，所有权重均由脚本从原作者公开仓库直连拉取或由用户自行前往原页下载：
+
+* **Krea 2 Turbo / Qwen3-VL-4B / Qwen-Image VAE**：[Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2)（原模型作者 [Krea AI](https://huggingface.co/krea/Krea-2-Turbo)）
+* **4x-UltraSharp**：[Kim2091/UltraSharp](https://huggingface.co/Kim2091/UltraSharp)
+
+| 预设名称（`--preset`） | 风格定位 | 包含 LoRA 及权重 | 原出处链接 |
+| :--- | :--- | :--- | :--- |
+| `inreal_kieed_mugi` | **实景二次元肖像（主力默认）** | `Krea_2_in_real_krea2` (`0.75`) + `kieed_v1_epoch20` (`0.55`) + `MTaiArt_Mugi` (`0.50`) + `light_c1-st2000` (`0.35`) + `krea2_detail_slider` (`0.35`) | [Civitai #1979448](https://civitai.com/models/1979448?modelVersionId=3341474) / [魔搭](https://www.modelscope.cn/models/hdsmlz/Krea_2_in_real_krea2) · [kieed](https://www.modelscope.cn/models/zxcasdwetg15973/kieed_v1_epoch20) · [Mugi](https://www.modelscope.cn/models/Q491791643/Krea-2-Turbo_MTaiArt_AnimePortrait_Style_Mugi_v1.0) · [白艺术光影](https://civitai.com/models/2908126?modelVersionId=3289034) · [Detail Slider](https://civitai.com/models/2729908?modelVersionId=3068874) |
+| `wlop_rella_z3zz4` | **五画师厚涂逆光调色盘** | `krea2_wlop` (`0.40`) + `wooupp` (`0.60`) + `light` (`0.55`) + `Krea2Rella` (`0.40`) + `z3zz4` (`0.70`) | [WLOP](https://civitai.com/models/2734525?modelVersionId=3074629) · [wooupp](https://www.modelscope.cn/models/zixin666/wooupp) · [白艺术光影](https://www.modelscope.cn/models/bakaff/light) · [Rella](https://civitai.com/models/2752705?modelVersionId=3096998) · [z3zz4](https://civitai.com/models/2771337?modelVersionId=3120222) |
+| `wlop_rella_midj` | **五画师 + Midjourney 高质感** | 同上五画师 + `krea2-midj_c1-st3000` (`0.40`) | [krea2-midj](https://www.modelscope.cn/models/fengmu/krea2-midj) |
+| `inreal_pure` | **实景摄影硬光纯享** | `Krea_2_in_real_krea2` (`0.95`) + `light` (`0.35`) + `krea2_detail_slider` (`0.35`) | 同上 |
+| `bold_inked_realism` | **粗墨线实景融合** | `krea2_bold_inked_anime_realism` + `krea2_detail_slider` | [HF: ilkerzgi](https://huggingface.co/ilkerzgi/krea-2-bold-inked-anime-realism-lora) |
+| `luminous_anime_film` | **剧场版通透光影** | `krea2_luminous_anime_film` + `krea2_detail_slider` | [HF: ilkerzgi](https://huggingface.co/ilkerzgi/krea-2-luminous-anime-film-lora) |
+| `cel_daytime_anime` | **晴日赛璐珞动漫** | `krea2_cel_shaded_daytime_anime` | [HF: ilkerzgi](https://huggingface.co/ilkerzgi/krea-2-cel-shaded-daytime-anime-lora) |
+| `neon_crystal_anime` | **现代晶透插画** | `krea2_anime_neon_crystal` + `krea2_detail_slider` | [HF: WarmBloodAban](https://huggingface.co/WarmBloodAban/Krea2-Anime-Style-Collection) |
+| `retro_90s_anime` | **90 年代复古胶片动漫** | `krea2_retroanime` | [HF: Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2) |
+| `photoreal_cinema` | **纯写实电影摄影** | `krea2_detail_slider` + `krea2_realism_slider` | [Detail Slider](https://civitai.com/models/2729908?modelVersionId=3068874) · [Realism Slider](https://civitai.com/models/2781697?modelVersionId=3132956) |
+| `none` | **纯裸模** | 无 LoRA | — |
+
+你也可以直接编辑 `presets.json` 自由增删改自己的 LoRA 配方。
+
+---
+
+## 开源协议
+
+本项目代码与工作流 JSON 采用 [MIT License](LICENSE) 开源；引用的基础模型与第三方 LoRA 遵循各自原作者的许可协议。
