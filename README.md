@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README_CN.md)
 
-A lightweight **ComfyUI custom node pack & all-in-one Master Workflow** engineered for **Krea 2 Turbo** — featuring one-click multi-LoRA artist presets, a **4-Physical-Anchor prompt builder** tailored for Krea 2's Qwen3-VL encoder, and a **16GB-RAM / 12GB-VRAM-safe 1K → 2K → 4K pipeline**.
+A lightweight **ComfyUI custom node pack & full workflow suite** engineered for **Krea 2 Turbo & MOSS-Image** — featuring 13 curated Krea 2 multi-LoRA presets + MOSS softglow presets, a **4-Physical-Anchor prompt builder** tailored for Qwen3-VL, and **16GB-RAM / 12GB-VRAM-safe `1K → 2K → 4K` & `MOSS → Krea 2` cross-model relay workflows**.
 
 ## Showcase (16:9 Native 4K Pipeline)
 
@@ -10,6 +10,11 @@ A lightweight **ComfyUI custom node pack & all-in-one Master Workflow** engineer
 | :---: | :---: |
 | ![Anime-in-Real 16:9 4K Showcase](assets/showcase_inreal_4k.jpg) | ![5-Artist Painterly 16:9 4K Showcase](assets/showcase_painterly_4k.jpg) |
 | **1K → 2K (`70.7s`) → 4K `4096×2304` (`253.3s`)** | **1K → 2K (`75.1s`) → 4K `4096×2304` (`243.8s`)** |
+
+| `MOSS Base (moss_softglow_lzzy)` → `Krea 2 (wlop_rella_midj)` — Cross-Model Aurora Balcony 4K Wallpaper |
+| :---: |
+| ![MOSS to Krea 2 Aurora Balcony 16:9 4K Wallpaper](assets/showcase_moss_aurora_4k.jpg) |
+| **MOSS Base Pass 1 (`moss_softglow_lzzy`) → automatic `/free` unload → Krea 2 `wlop_rella_midj` 2K → `4x-UltraSharp` Native 4K `4096×2304`** |
 
 <p align="center">
   <em>100% original characters rendered locally on a single <strong>RTX 5070 Ti Laptop GPU (12GB VRAM, 16GB RAM, native NVFP4)</strong> via our 4-Physical-Anchor formula + <code>4x-UltraSharp</code> tiled 4K pass. Click either image to inspect full preview (2560×1440 web export from native 4096×2304 PNG).</em>
@@ -28,6 +33,12 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
 python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
   --preset wlop_rella_z3zz4 --aspect 16:9 --scale2 1.6 --mode 4k --seed 2026889 \
   --prompt "Dramatic low-angle 16mm ultra-wide cinematic anime illustration looking upward from inches above a mirror-still flooded marble floor inside a towering gothic glass conservatory at twilight. An original ethereal young woman standing gracefully in shallow rippling water, with flowing pearl-white hair fanning into luminous translucent strands and clear radiant teal-gold eyes gazing softly toward the viewer, dressed in an intricate midnight-blue and ivory embroidered cloak with delicate gold filigree trims; she holds an ornate glowing antique brass-and-crystal star lantern forward toward the bottom-left foreground lens with explosive foreshortening, golden sparks and drifting white flower petals swirling through the air. Soaring arched iron-and-glass dome ribs, suspended antique brass astrolabes, billowing ivory silk drapes, ivy-wrapped stone pillars, and tall gothic arched windows curve dramatically inward toward a glowing indigo-and-amber sunset sky bursting with volumetric light rays. Blinding warm twilight backlight ignites razor-bright golden halo rim light along every loose strand of her hair and cloak edges, casting cool cobalt shadows, vivid chromatic rainbow prism flares, mirror-sharp reflections across the shallow water below, and rich expressive painterly brushwork."
+
+# 3) MOSS Base (moss_softglow_lzzy) -> Krea 2 (wlop_rella_midj) 4K Aurora Balcony Wallpaper
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
+  --pass1 moss --moss-variant base --moss-preset moss_softglow_lzzy --moss-steps 28 --moss-cfg 3.0 \
+  --preset wlop_rella_midj --aspect 16:9 --scale2 1.6 --denoise2 0.42 --mode 4k --seed 20261292 \
+  --prompt "dreamy healing atmosphere, ethereal luminous painterly anime artbook cover illustration, grand sweeping wide-angle 16:9 desktop wallpaper composition using rule of thirds with breathtaking open fairytale Christmas scenery across the left two-thirds. Across the left two-thirds unfolds a magical snow-blanketed Alpine European fairytale town nestled beneath a deep starry winter night sky painted with subtle glowing emerald-and-violet aurora ribbons, featuring a towering sparkling golden Christmas tree in the distant town square, warm glowing cobblestone cottage windows, snow-dusted spires, and floating golden stardust snow crystals. Positioned gracefully on the right third stands an original ethereal anime girl with flowing golden-blonde wavy hair and bright sky-blue eyes leaning lightly beside a snow-dusted carved stone balcony railing, wearing an elegant ivory-and-crimson velvet winter cloak trimmed with pure snow-white fur and delicate gold trim. In her hands she holds a luminous ornate brass-and-glass glowing star lantern up near her chest, casting bright radiant warm golden light straight onto her porcelain-fair rosy face, sparkling eyes, and fluttering hair strands as she turns toward the viewer with a gentle enchanting Christmas Eve smile."
 ```
 
 </details>
@@ -36,12 +47,18 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
 
 ## Highlights
 
-* **One-Click Master Workflow (`workflows/Krea2_Studio_Master_Workflow.json`)**
-  * **Pass 1 (1K Base Composition)**: 8-step Krea 2 Turbo (`CFG = 1.0`, `euler` / `simple`).
-  * **Pass 2 (2K Highres Fix)**: Lightweight `lanczos 1.5x` upscale + tiled VAE (`VAEEncodeTiled` / `VAEDecodeTiled`) + shared single model chain (no model cloning in RAM!) + interactive **1K vs 2K slider comparison**.
-  * **Optional Pass 3 (4K Tiled Refinement)**: Bypassed by default (`Fast Groups Bypasser` to toggle on when you find a keeper), equipped with a **dedicated texture-only prompt** to prevent tile hallucinations.
-* **5 Lightweight Custom Nodes (Zero Extra Pip Dependencies)**
-  * `Krea2PresetLoraStack` — Switch between **13 curated multi-LoRA presets** with automatic trigger-word routing (`trigger_prefix` / `trigger_suffix`) and graceful skip on missing LoRAs.
+* **Two Ready-to-Use ComfyUI Canvas Workflows**
+  * **`workflows/Krea2_Studio_Master_Workflow.json` (Krea 2 All-in-One Master Pipeline)**
+    * **Pass 1 (1K Base Composition)**: 8-step Krea 2 Turbo (`CFG = 1.0`, `euler` / `simple`).
+    * **Pass 2 (2K Highres Fix)**: Lightweight `lanczos 1.5x` upscale + tiled VAE (`VAEEncodeTiled` / `VAEDecodeTiled`) + shared single model chain + interactive **1K vs 2K slider comparison**.
+    * **Optional Pass 3 (4K Tiled Refinement)**: Bypassed by default (`Fast Groups Bypasser` to toggle on), using a **noun-free abstract quality/light prompt + `denoise = 0.18`** to prevent tile hallucinations.
+  * **`workflows/MOSS_to_Krea2_Relay_Workflow.json` (MOSS Base → Krea 2 Cross-Model Relay)**
+    * **Stage 1 (MOSS Base + `MossPresetLoraStack`)**: 28-step MOSS-Image Base Pass 1 (`moss_softglow_lzzy` dreamy softglow stack) for wide desktop wallpaper layouts, crisp Chinese/English text, and light-novel lighting.
+    * **16GB RAM Guard**: Built-in `Krea2MemoryCleaner (unload_models = True)` cleanly evicts MOSS + Qwen3.5-9B before Krea 2 loads right inside the browser canvas.
+    * **Stage 2 + Optional Stage 3 (2K / 4K)**: Hands off to Krea 2 Multi-LoRA presets with interactive MOSS 1K vs Krea 2 2K slider comparison and optional 4K tiled upscale.
+* **6 Lightweight Custom Nodes (Zero Extra Pip Dependencies)**
+  * `Krea2PresetLoraStack` — Switch between **13 curated Krea 2 multi-LoRA presets** with recursive filename/alias lookup, automatic trigger-word routing, and graceful skip on missing LoRAs.
+  * `MossPresetLoraStack` — Switch MOSS-Image Pass 1 LoRA presets (`moss_softglow_lzzy`, `none`) with alias lookup and automatic trigger-prefixed prompt output.
   * `Krea2FourAnchorPrompt` — Structured prompt builder implementing the **4 physical anchors** that Krea 2's Qwen3-VL text encoder responds to best:
     1. **Locked camera focal length & ground height** (`14mm ultra-wide placed inches above...`)
     2. **Explosive foreground foreshortening** (`thrust straight toward the foreground lens...`)
@@ -103,12 +120,18 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-base -
 > * `fp8`: Fast standard 8-bit option for **RTX 40-series / 16GB–24GB VRAM** (~13.1 GB DiT).
 > * `bf16`: Best for **32GB+ VRAM** (RTX 5090 / A100 / H100, ~26.3 GB DiT).
 
-### 4. Load the Master Workflow
+### 4. Load the Workflows
 
-Restart ComfyUI, then drag and drop `workflows/Krea2_Studio_Master_Workflow.json` into the ComfyUI browser window.
+Restart ComfyUI, then drag and drop either workflow JSON directly into the browser canvas:
+* **`workflows/Krea2_Studio_Master_Workflow.json`** — Fast Krea 2 `1K → 2K → optional 4K` pipeline.
+* **`workflows/MOSS_to_Krea2_Relay_Workflow.json`** — `MOSS Base (moss_softglow_lzzy)` Pass 1 → automatic memory unload → `Krea 2 Multi-LoRA 2K / 4K` cross-model relay.
 
 * **16GB RAM tip**: Launch ComfyUI with `--reserve-vram 2.0 --cache-none` if running Pass 1 + Pass 2 continuously on 16GB system RAM.
 * **Krea 2 Turbo sweet-spot settings**: Keep **Steps = 8** and **CFG = 1.0–1.5**.
+* **Battle-Tested Prompting & QA Rules**:
+  1. **Character LoRA Golden Rule**: Never bury a dedicated character LoRA under 5 heavy artist LoRAs (they warp face & hair identity). Use `--preset none` + character LoRA (`0.90–0.95`) + light-only bloom (`krea2_aurora_nostalgia_v1.1:0.35–0.40` + `light_c1-st2000:0.25`).
+  2. **Physical Front-Lighting Rule for Bright Anime Faces**: Avoid placing a blinding sunlit window or bright illuminated wall directly behind a character without a front light source (causes muddy backlit face shadows). Pair deeper evening/night backdrops with a physical front-side warm light (candle, lantern, café lamp, glowing shop window).
+  3. **Tiled 4K Anti-Hallucination Rule**: Keep `UltimateSDUpscale` prompts strictly free of concrete object nouns, characters, or text, and use **`denoise = 0.18–0.20`** (`4x-UltraSharp.pth` for painterly/anime-in-real, `RealESRGAN_x4plus_anime_6B.pth` for crisp 2D cel anime).
 
 ---
 
@@ -169,7 +192,7 @@ All model weights remain hosted at their original creators' repositories (no wei
 
 ### Base Models
 * **Krea 2 Turbo / Qwen3-VL-4B / Qwen-Image VAE / Style Reference**: [Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2) (original weights by [Krea AI](https://huggingface.co/krea/Krea-2-Turbo))
-* **MOSS-Image SFT / Qwen3.5-9B / FLUX.2 VAE** *(optional `--pass1 moss`)*: [Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image) (original weights by [OpenMOSS](https://github.com/OpenMOSS/MOSS-Image))
+* **MOSS-Image SFT & Base / Qwen3.5-9B / FLUX.2 VAE** *(optional `--pass1 moss` / `--with-moss-base`)*: [Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image) (original weights by [OpenMOSS](https://github.com/OpenMOSS/MOSS-Image))
 * **4x-UltraSharp**: [Kim2091/UltraSharp](https://huggingface.co/Kim2091/UltraSharp)
 * **RealESRGAN_x4plus_anime_6B**: [xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN/releases)
 
@@ -190,6 +213,13 @@ All model weights remain hosted at their original creators' repositories (no wei
 | `retro_90s_anime` | **Official 90s retro anime** | `krea2_retroanime.safetensors` | [HF: Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2) |
 | `photoreal_cinema` | **Pure photorealistic cinema** | `krea2_detail_slider` + `krea2_realism_slider` | [Civitai #2729908](https://civitai.com/models/2729908?modelVersionId=3068874) & [Civitai #2781697](https://civitai.com/models/2781697?modelVersionId=3132956) |
 | `none` | **Base Krea 2 Turbo (No LoRA)** | None | — |
+
+### MOSS Pass 1 Preset LoRA Table (`--moss-preset` / `MossPresetLoraStack`)
+
+| Preset Key | Style Focus | Included LoRAs (`models/loras/`) | Original Source |
+| :--- | :--- | :--- | :--- |
+| `moss_softglow_lzzy` | **Dreamy softglow light-novel anime stack** | `moss_softglow_nai5_v2.safetensors` (`0.65`)<br>`Lzzyv1.2_c1-st10000_fixed.safetensors` (`0.80`)<br>`moss-masterpieces-moss-timestep.safetensors` (`0.40`) | [Civitai #3509469](https://civitai.com/model-versions/3509469)<br>[Civitai #3470288](https://civitai.com/model-versions/3470288)<br>[Civitai #3462001](https://civitai.com/model-versions/3462001) *(free Civitai login; `CIVITAI_TOKEN` supported)* |
+| `none` | **Base MOSS-Image (No LoRA)** | None (best for strict typography/posters) | — |
 
 You can customize or add your own recipes directly in `presets.json`.
 

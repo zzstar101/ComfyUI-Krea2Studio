@@ -683,7 +683,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "## Krea 2 Studio Master Workflow\n\n### Quick Guide\n1. **Fast Groups Bypasser (Top-Left)**: Toggle **Pass 1 (1K)** / **Pass 2 (2K Hires)** / **Pass 3 (4K Tiled)** with one click.\n2. **Krea2 LoRA Preset Stack**: Switch among 11 curated presets (inreal_kieed_mugi, wlop_rella_z3zz4, \bold_inked_realism, etc.) with automatic trigger word routing.\n3. **4-Physical-Anchor Prompt Builder**: Enter your subject and pick camera focal length, explosive foreground object, curving environment, and physical shadow/reflection lighting.\n4. **Resolution & Seed Sync**: Pick 1MP sweet-spot aspect ratios and keep Pass 1 & Pass 2 seeds synchronized.\n5. **16GB-RAM-Safe 2-Pass + Slider Compare**: Automatic GC/cache cleanup between passes + interactive 1K vs 2K slider compare.\n\n### Download Preset LoRAs\nRun inside your ComfyUI directory:\n`\bash\npython custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --preset inreal_kieed_mugi\n`\n"
+        "## Krea 2 Studio Master Workflow\n\n### Quick Guide\n1. **Fast Groups Bypasser (Top-Left)**: Toggle **Pass 1 (1K)** / **Pass 2 (2K Hires)** / **Pass 3 (4K Tiled)** with one click.\n2. **Krea2 LoRA Preset Stack**: Switch among 13 curated presets (`inreal_kieed_mugi`, `wlop_rella_z3zz4`, `aurora_niji_luminous`, `bold_inked_realism`, etc.) with automatic trigger word routing.\n3. **4-Physical-Anchor Prompt Builder**: Enter your subject and pick camera focal length, explosive foreground object, curving environment, and physical shadow/reflection lighting.\n4. **Resolution & Seed Sync**: Pick 1MP sweet-spot aspect ratios and keep Pass 1 & Pass 2 seeds synchronized.\n5. **16GB-RAM-Safe 2-Pass + Slider Compare**: Automatic GC/cache cleanup between passes + interactive 1K vs 2K slider compare.\n6. **4K Anti-Hallucination Rule**: Keep Pass 3 prompt free of concrete nouns/characters/text and use `denoise = 0.18`.\n\n### Download Preset LoRAs\nRun inside your ComfyUI directory:\n```bash\npython custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --preset inreal_kieed_mugi\n```\n"
       ]
     },
     {
@@ -1468,7 +1468,7 @@
         "Node name for S&R": "CLIPTextEncode"
       },
       "widgets_values": [
-        "crisp anime cel-shading linework, luminous fine hair strands, condensation water droplets, weathered wet concrete, rusted steel texture, shimmering reflections, clean sharp edges"
+        "clean crisp Japanese anime linework, smooth soft tonal gradients, luminous natural light bloom, subtle fine analog film grain, faithful sharp detail enhancement"
       ]
     },
     {
@@ -1764,7 +1764,7 @@
         1.0,
         "euler",
         "simple",
-        0.25,
+        0.18,
         "Chess",
         1024,
         1024,

@@ -15,13 +15,73 @@ logger = logging.getLogger("Krea2Studio")
 PRESETS_PATH = pathlib.Path(__file__).parent / "presets.json"
 
 
-def _load_presets():
+def _load_presets_bundle():
     try:
         data = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
-        return data.get("presets", {})
+        presets = data.get("presets", {})
+        moss_presets = data.get("moss_presets", {"none": {"label": "No MOSS LoRA", "trigger_prefix": "", "trigger_suffix": "", "loras": []}})
+        return presets, moss_presets
     except Exception as e:
         logger.warning(f"[Krea2Studio] Failed to load presets.json: {e}")
-        return {"none": {"label": "No LoRA", "trigger_prefix": "", "trigger_suffix": "", "loras": []}}
+        fallback = {"none": {"label": "No LoRA", "trigger_prefix": "", "trigger_suffix": "", "loras": []}}
+        return fallback, fallback
+
+
+def _load_presets():
+    return _load_presets_bundle()[0]
+
+
+def _load_moss_presets():
+    return _load_presets_bundle()[1]
+
+
+def _resolve_lora_full_path(fname: str, aliases=None):
+    """Resolve a LoRA filename or any of its aliases across all ComfyUI loras subdirectories."""
+    candidates = [fname] + list(aliases or [])
+    for cand in candidates:
+        if not cand:
+            continue
+        p = folder_paths.get_full_path("loras", cand)
+        if p and os.path.exists(p):
+            return p, cand
+
+    # Fallback: match by basename (case-insensitive) across all discovered lora files
+    available = folder_paths.get_filename_list("loras")
+    wanted_names = {os.path.basename(c).lower() for c in candidates if c}
+    for rel in available:
+        if os.path.basename(rel).lower() in wanted_names:
+            p = folder_paths.get_full_path("loras", rel)
+            if p and os.path.exists(p):
+                return p, rel
+    return None, fname
+
+
+def _apply_preset_loras(model, cfg, strength_scale, extra_lora, extra_strength, cli_hint):
+    loras = list(cfg.get("loras", []))
+    if extra_lora and extra_lora != "None" and abs(extra_strength) > 1e-4:
+        loras.append({"file": extra_lora, "strength": extra_strength})
+
+    m = model
+    applied = []
+    missing = []
+    for item in loras:
+        fname = item.get("file", "")
+        strength = float(item.get("strength", 0.0)) * float(strength_scale)
+        if not fname or abs(strength) < 1e-4:
+            continue
+        lora_path, resolved_name = _resolve_lora_full_path(fname, item.get("aliases"))
+        if not lora_path:
+            missing.append(fname)
+            logger.warning(
+                f"[Krea2Studio] LoRA not found, skipping: {fname}. "
+                f"Download with: {cli_hint}"
+            )
+            continue
+        lora_sd = comfy.utils.load_torch_file(lora_path, safe_load=True)
+        m, _ = comfy.sd.load_lora_for_models(m, None, lora_sd, strength, 0)
+        applied.append(f"{os.path.basename(resolved_name)} ({strength:.2f})")
+
+    return m, applied, missing
 
 
 class Krea2PresetLoraStack:
@@ -52,36 +112,71 @@ class Krea2PresetLoraStack:
     def apply_preset(self, model, preset, strength_scale=1.0, extra_lora="None", extra_strength=0.0):
         presets = _load_presets()
         cfg = presets.get(preset, {})
-        loras = list(cfg.get("loras", []))
-        if extra_lora and extra_lora != "None" and abs(extra_strength) > 1e-4:
-            loras.append({"file": extra_lora, "strength": extra_strength})
-
-        m = model
-        applied = []
-        missing = []
-        for item in loras:
-            fname = item.get("file", "")
-            strength = float(item.get("strength", 0.0)) * float(strength_scale)
-            if not fname or abs(strength) < 1e-4:
-                continue
-            lora_path = folder_paths.get_full_path("loras", fname)
-            if not lora_path or not os.path.exists(lora_path):
-                missing.append(fname)
-                logger.warning(
-                    f"[Krea2Studio] LoRA not found, skipping: {fname}. "
-                    f"Download with: python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --preset {preset}"
-                )
-                continue
-            lora_sd = comfy.utils.load_torch_file(lora_path, safe_load=True)
-            m, _ = comfy.sd.load_lora_for_models(m, None, lora_sd, strength, 0)
-            applied.append(f"{fname} ({strength:.2f})")
-
+        m, applied, missing = _apply_preset_loras(
+            model,
+            cfg,
+            strength_scale,
+            extra_lora,
+            extra_strength,
+            f"python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --preset {preset}",
+        )
         prefix = cfg.get("trigger_prefix", "")
         suffix = cfg.get("trigger_suffix", "")
         summary = f"[{preset}] " + (", ".join(applied) if applied else "No LoRAs")
         if missing:
             summary += f" | Missing: {', '.join(missing)}"
         return (m, prefix, suffix, summary)
+
+
+class MossPresetLoraStack:
+    """One-click MOSS-Image Pass 1 LoRA preset loader (e.g. moss_softglow_lzzy) with trigger-aware prompt output."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        moss_presets = _load_moss_presets()
+        preset_keys = list(moss_presets.keys())
+        default_key = "moss_softglow_lzzy" if "moss_softglow_lzzy" in preset_keys else preset_keys[0]
+        lora_files = ["None"] + folder_paths.get_filename_list("loras")
+        return {
+            "required": {
+                "model": ("MODEL",),
+                "moss_preset": (preset_keys, {"default": default_key}),
+                "strength_scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 2.0, "step": 0.05}),
+            },
+            "optional": {
+                "extra_lora": (lora_files, {"default": "None"}),
+                "extra_strength": ("FLOAT", {"default": 0.0, "min": -2.0, "max": 2.0, "step": 0.05}),
+                "prompt": ("STRING", {"multiline": True, "default": ""}),
+            },
+        }
+
+    RETURN_TYPES = ("MODEL", "STRING", "STRING", "STRING", "STRING")
+    RETURN_NAMES = ("model", "final_prompt", "trigger_prefix", "trigger_suffix", "preset_summary")
+    FUNCTION = "apply_moss_preset"
+    CATEGORY = "Krea2 Studio"
+
+    def apply_moss_preset(self, model, moss_preset, strength_scale=1.0, extra_lora="None", extra_strength=0.0, prompt=""):
+        moss_presets = _load_moss_presets()
+        cfg = moss_presets.get(moss_preset, {})
+        m, applied, missing = _apply_preset_loras(
+            model,
+            cfg,
+            strength_scale,
+            extra_lora,
+            extra_strength,
+            f"python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --moss-preset {moss_preset}",
+        )
+        prefix = (cfg.get("trigger_prefix") or "").strip()
+        suffix = (cfg.get("trigger_suffix") or "").strip()
+        text = (prompt or "").strip()
+        if prefix and prefix.lower() not in text.lower():
+            text = f"{prefix}, {text}" if text else prefix
+        if suffix and suffix.lower() not in text.lower():
+            text = f"{text}. {suffix}" if text else suffix
+        summary = f"[MOSS:{moss_preset}] " + (", ".join(applied) if applied else "No LoRAs")
+        if missing:
+            summary += f" | Missing: {', '.join(missing)}"
+        return (m, text, prefix, suffix, summary)
 
 
 CAMERA_ANCHORS = {
@@ -269,6 +364,7 @@ class Krea2MemoryCleaner:
 
 NODE_CLASS_MAPPINGS = {
     "Krea2PresetLoraStack": Krea2PresetLoraStack,
+    "MossPresetLoraStack": MossPresetLoraStack,
     "Krea2FourAnchorPrompt": Krea2FourAnchorPrompt,
     "Krea2ResolutionPreset": Krea2ResolutionPreset,
     "Krea2SeedControl": Krea2SeedControl,
@@ -277,6 +373,7 @@ NODE_CLASS_MAPPINGS = {
 
 NODE_DISPLAY_NAME_MAPPINGS = {
     "Krea2PresetLoraStack": "Krea2 LoRA 预设切换器",
+    "MossPresetLoraStack": "MOSS LoRA 预设切换器",
     "Krea2FourAnchorPrompt": "Krea2 四物理锚点提示词",
     "Krea2ResolutionPreset": "Krea2 分辨率预设",
     "Krea2SeedControl": "Krea2 统一主种子",
