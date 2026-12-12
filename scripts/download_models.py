@@ -234,6 +234,22 @@ LORA_REGISTRY = {
         ],
         "source": "https://www.modelscope.cn/models/putata404/krea2_fyyc_niji7",
     },
+    # ---- MOSS-Image LoRAs (free on Civitai; requires CIVITAI_TOKEN env var or browser download) ----
+    "moss_softglow_nai5_v2.safetensors": {
+        "global": ["https://civitai.com/api/download/models/3509469"],
+        "cn": ["https://civitai.com/api/download/models/3509469"],
+        "source": "https://civitai.com/models/3006622?modelVersionId=3509469",
+    },
+    "Lzzyv1.2_c1-st10000_fixed.safetensors": {
+        "global": ["https://civitai.com/api/download/models/3470288"],
+        "cn": ["https://civitai.com/api/download/models/3470288"],
+        "source": "https://civitai.com/models/3045511?modelVersionId=3470288",
+    },
+    "moss-masterpieces-moss-timestep.safetensors": {
+        "global": ["https://civitai.com/api/download/models/3462001"],
+        "cn": ["https://civitai.com/api/download/models/3462001"],
+        "source": "https://civitai.com/models/929497?modelVersionId=3462001",
+    },
 }
 
 
@@ -295,8 +311,8 @@ def style_ref_model_for(region: str):
     return (rel, urls)
 
 
-def moss_models_for(region: str):
-    """Official quantized MOSS-Image SFT stack (~12.1 GiB total) for optional Pass 1 composition/text rendering."""
+def moss_models_for(region: str, variant: str = "sft"):
+    """Official quantized MOSS-Image stack (~12.1 GiB total) for optional Pass 1 composition/text/LoRA workflows."""
     hf_base = "https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main"
     hf_mirror = "https://hf-mirror.com/Comfy-Org/MOSS-Image/resolve/main"
     ms_base = "https://www.modelscope.cn/models/Comfy-Org/MOSS-Image/resolve/master"
@@ -306,8 +322,13 @@ def moss_models_for(region: str):
             return [f"{ms_base}/{rel}", f"{hf_mirror}/{rel}", f"{hf_base}/{rel}"]
         return [f"{hf_base}/{rel}", f"{ms_base}/{rel}"]
 
+    dit = (
+        "diffusion_models/moss_image_base_int8_convrot.safetensors"
+        if variant == "base"
+        else "diffusion_models/moss_image_sft_int8_convrot.safetensors"
+    )
     files = [
-        "diffusion_models/moss_image_sft_int8_convrot.safetensors",
+        dit,
         "text_encoders/qwen3.5_9b_w4a8_gptq.safetensors",
         "vae/flux2-vae_small.safetensors",
     ]
@@ -346,10 +367,18 @@ def is_valid_file(path: pathlib.Path) -> bool:
         return False
 
 
-def download_with_curl(url: str, part: pathlib.Path, hf_token: str) -> bool:
+def attach_civitai_token(url: str, civitai_token: str) -> str:
+    if civitai_token and "civitai.com/api/download" in url and "token=" not in url:
+        sep = "&" if "?" in url else "?"
+        return f"{url}{sep}token={civitai_token}"
+    return url
+
+
+def download_with_curl(url: str, part: pathlib.Path, hf_token: str, civitai_token: str = "") -> bool:
     curl_bin = shutil.which("curl.exe") or shutil.which("curl")
     if not curl_bin:
         return False
+    req_url = attach_civitai_token(url, civitai_token)
     cmd = [
         curl_bin,
         "-sS",
@@ -368,22 +397,23 @@ def download_with_curl(url: str, part: pathlib.Path, hf_token: str) -> bool:
     ]
     if hf_token and ("huggingface.co" in url or "hf-mirror.com" in url):
         cmd += ["-H", f"Authorization: Bearer {hf_token}"]
-    cmd += ["-o", str(part), url]
+    cmd += ["-o", str(part), req_url]
     res = subprocess.run(cmd)
     return res.returncode == 0
 
 
-def download_with_urllib(url: str, part: pathlib.Path, hf_token: str) -> bool:
+def download_with_urllib(url: str, part: pathlib.Path, hf_token: str, civitai_token: str = "") -> bool:
     headers = {"User-Agent": "Mozilla/5.0"}
     if hf_token and ("huggingface.co" in url or "hf-mirror.com" in url):
         headers["Authorization"] = f"Bearer {hf_token}"
-    req = urllib.request.Request(url, headers=headers)
+    req_url = attach_civitai_token(url, civitai_token)
+    req = urllib.request.Request(req_url, headers=headers)
     with urllib.request.urlopen(req, timeout=60) as resp, open(part, "wb") as out:
         shutil.copyfileobj(resp, out, length=1024 * 1024)
     return True
 
 
-def fetch_one(rel_path: str, urls: list[str], models_dir: pathlib.Path, hf_token: str, dry_run: bool):
+def fetch_one(rel_path: str, urls: list[str], models_dir: pathlib.Path, hf_token: str, civitai_token: str, dry_run: bool):
     dst = models_dir / rel_path
     if is_valid_file(dst):
         mb = dst.stat().st_size / (1024 * 1024)
@@ -403,7 +433,11 @@ def fetch_one(rel_path: str, urls: list[str], models_dir: pathlib.Path, hf_token
         print(f"[START] {rel_path} <- {url}", flush=True)
         for attempt in range(1, 4):
             try:
-                ok = download_with_curl(url, part, hf_token) if has_curl else download_with_urllib(url, part, hf_token)
+                ok = (
+                    download_with_curl(url, part, hf_token, civitai_token)
+                    if has_curl
+                    else download_with_urllib(url, part, hf_token, civitai_token)
+                )
                 if ok and is_valid_file(part):
                     if dst.exists():
                         dst.unlink()
@@ -419,12 +453,15 @@ def fetch_one(rel_path: str, urls: list[str], models_dir: pathlib.Path, hf_token
             time.sleep(2)
         print(f"[FALLBACK] Switching mirror for {rel_path}...", flush=True)
 
-    print(f"[FAIL]  {rel_path} — please download manually (see README.md).", flush=True)
+    hint = " (requires CIVITAI_TOKEN env var or browser download)" if any("civitai.com" in u for u in urls) and not civitai_token else ""
+    print(f"[FAIL]  {rel_path}{hint} — see README.md for source link.", flush=True)
     return (rel_path, False)
 
 
 def main():
-    presets_data = json.loads(PRESETS_FILE.read_text(encoding="utf-8")).get("presets", {})
+    raw_presets = json.loads(PRESETS_FILE.read_text(encoding="utf-8"))
+    presets_data = raw_presets.get("presets", {})
+    moss_presets_data = raw_presets.get("moss_presets", {})
 
     parser = argparse.ArgumentParser(description="Download Krea 2 Studio base models and preset LoRAs.")
     parser.add_argument("--list", action="store_true", help="List available presets and required LoRAs.")
@@ -432,11 +469,18 @@ def main():
         "--preset",
         nargs="+",
         default=[],
-        help="Preset key(s) to download LoRAs for (or 'all').",
+        help="Krea 2 preset key(s) to download LoRAs for (or 'all').",
+    )
+    parser.add_argument(
+        "--moss-preset",
+        nargs="+",
+        default=[],
+        help="MOSS-Image Pass 1 preset key(s) to download LoRAs for (e.g. moss_softglow_lzzy; set CIVITAI_TOKEN for Civitai login-gated free LoRAs).",
     )
     parser.add_argument("--with-base", action="store_true", help="Also download Krea 2 base DiT, Qwen3-VL, VAE, 4x-UltraSharp, and RealESRGAN_x4plus_anime_6B.")
     parser.add_argument("--with-style-ref", action="store_true", help="Also download official krea2_style_reference.safetensors LoRA.")
     parser.add_argument("--with-moss", action="store_true", help="Also download official quantized MOSS-Image SFT stack (DiT int8 + Qwen3.5-9B w4a8 + flux2-vae_small, ~12.1 GiB) for --pass1 moss.")
+    parser.add_argument("--with-moss-base", action="store_true", help="Also download official quantized MOSS-Image Base stack (better for community MOSS LoRAs like moss_softglow_lzzy).")
     parser.add_argument("--precision", choices=["nvfp4", "int8", "fp8", "bf16"], default="nvfp4", help="Base model precision (nvfp4=RTX 50-series, int8/fp8=16GB+, bf16=32GB+).")
     parser.add_argument("--region", choices=["global", "cn"], default="global", help="Mirror preference: 'global' (HuggingFace) or 'cn' (ModelScope/hf-mirror).")
     parser.add_argument("--comfy-dir", type=str, default=None, help="Path to your ComfyUI root directory (auto-detected if omitted).")
@@ -444,13 +488,20 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="Preview files and URLs without downloading.")
     args = parser.parse_args()
 
-    if args.list or (not args.preset and not args.with_base and not args.with_style_ref and not args.with_moss):
-        print("Available Krea2 Studio presets:\n")
+    if args.list or (not args.preset and not args.moss_preset and not args.with_base and not args.with_style_ref and not args.with_moss and not args.with_moss_base):
+        print("Available Krea2 Studio presets (--preset):\n")
         for key, cfg in presets_data.items():
             loras = [x["file"] for x in cfg.get("loras", [])]
-            print(f"  {key:<22} | {cfg.get('label', '')}")
+            print(f"  {key:<24} | {cfg.get('label', '')}")
             if loras:
-                print(f"                         | LoRAs: {', '.join(loras)}")
+                print(f"                           | LoRAs: {', '.join(loras)}")
+        if moss_presets_data:
+            print("\nAvailable MOSS-Image Pass 1 presets (--moss-preset):\n")
+            for key, cfg in moss_presets_data.items():
+                loras = [x["file"] for x in cfg.get("loras", [])]
+                print(f"  {key:<24} | {cfg.get('label', '')}")
+                if loras:
+                    print(f"                           | LoRAs: {', '.join(loras)}")
         print("\nExample:")
         print("  python scripts/download_models.py --preset inreal_kieed_mugi --with-base --precision nvfp4")
         return
@@ -475,7 +526,13 @@ def main():
             jobs.append((rel, urls))
 
     if args.with_moss:
-        for rel, urls in moss_models_for(args.region):
+        for rel, urls in moss_models_for(args.region, variant="sft"):
+            if rel not in seen:
+                seen.add(rel)
+                jobs.append((rel, urls))
+
+    if args.with_moss_base:
+        for rel, urls in moss_models_for(args.region, variant="base"):
             if rel not in seen:
                 seen.add(rel)
                 jobs.append((rel, urls))
@@ -497,14 +554,32 @@ def main():
             seen.add(rel)
             jobs.append((rel, entry[args.region]))
 
+    chosen_moss = list(moss_presets_data.keys()) if "all" in args.moss_preset else args.moss_preset
+    for mkey in chosen_moss:
+        if mkey not in moss_presets_data:
+            print(f"[ERROR] Unknown MOSS preset: {mkey}. Run --list to see available presets.", file=sys.stderr)
+            sys.exit(2)
+        for item in moss_presets_data[mkey].get("loras", []):
+            fname = item["file"]
+            rel = f"loras/{fname}"
+            if rel in seen:
+                continue
+            entry = LORA_REGISTRY.get(fname)
+            if not entry:
+                print(f"[WARN] No registry URL for {fname}, skipping.", flush=True)
+                continue
+            seen.add(rel)
+            jobs.append((rel, entry[args.region]))
+
     if not jobs:
         print("Nothing to download.")
         return
 
     hf_token = os.environ.get("HF_TOKEN", "")
+    civitai_token = os.environ.get("CIVITAI_TOKEN") or os.environ.get("CIVITAI_API_KEY") or ""
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as ex:
-        futs = [ex.submit(fetch_one, rel, urls, models_dir, hf_token, args.dry_run) for rel, urls in jobs]
+        futs = [ex.submit(fetch_one, rel, urls, models_dir, hf_token, civitai_token, args.dry_run) for rel, urls in jobs]
         for fut in concurrent.futures.as_completed(futs):
             results.append(fut.result())
 

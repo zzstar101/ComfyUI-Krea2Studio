@@ -151,6 +151,12 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-moss -
 python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
   --pass1 moss --preset inreal_kieed_mugi --aspect 16:9 --scale2 1.6 --denoise2 0.36 --mode 2k \
   --prompt "Anime-in-real 16mm ultra-wide night street... signboard reading \"深夜咖啡\" and cyan neon \"KREA 2 STUDIO\"..."
+
+# 3. 可选：给 MOSS 一采挂载专属画风 LoRA 预设（如 moss_softglow_lzzy：梦幻柔光 v2 + Lzzyv1.2 + masterpieces）
+#    （3 个 MOSS LoRA 在 Civitai 免费但需登录：配置 CIVITAI_TOKEN 环境变量后可用 --moss-preset moss_softglow_lzzy 拉取，或手动丢进 models/loras/）
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
+  --pass1 moss --moss-preset moss_softglow_lzzy --preset inreal_kieed_mugi --aspect 16:9 --scale2 1.6 --mode 2k \
+  --prompt "..."
 ```
 
 > **重绘建议**：含精细小号中英文时推荐 `--denoise2 0.30–0.36` 锁死字形；若更侧重风格大改造可调到 `0.42–0.48`。

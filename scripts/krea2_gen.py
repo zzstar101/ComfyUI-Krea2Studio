@@ -57,6 +57,13 @@ MOSS_DIT_CANDIDATES = [
     "moss_image_base_bf16.safetensors",
 ]
 
+MOSS_BASE_DIT_CANDIDATES = [
+    "moss_image_base_int8_convrot.safetensors",
+    "moss_image_base_bf16.safetensors",
+    "moss_image_sft_int8_convrot.safetensors",
+    "moss_image_sft_bf16.safetensors",
+]
+
 MOSS_TE_CANDIDATES = [
     "qwen3.5_9b_w4a8_gptq.safetensors",
     "qwen3.5_9b_int8_convrot.safetensors",
@@ -71,8 +78,8 @@ MOSS_VAE_CANDIDATES = [
 DEFAULT_MOSS_NEGATIVE = "nsfw, worst quality, bad anatomy, watermark, jpeg artifact"
 
 DEFAULT_4K_TEXTURE_PROMPT = (
-    "crisp anime cel-shading linework, luminous fine hair strands, delicate skin highlights, "
-    "water droplets, weathered concrete and natural surface micro-textures, shimmering reflections, clean sharp edges"
+    "clean refined anime illustration linework, crisp sharp edges, soft natural lighting transitions, "
+    "smooth tonal gradients, subtle fine analog film grain, faithful detail enhancement"
 )
 
 
@@ -103,9 +110,25 @@ def pick_installed(folder: pathlib.Path, candidates: list[str], explicit: str | 
     return candidates[0]
 
 
-def load_presets(comfy_dir: pathlib.Path):
+def load_presets_bundle(comfy_dir: pathlib.Path):
     presets_path = find_presets_path(comfy_dir)
-    return json.loads(presets_path.read_text(encoding="utf-8")).get("presets", {})
+    data = json.loads(presets_path.read_text(encoding="utf-8"))
+    return data.get("presets", {}), data.get("moss_presets", {})
+
+
+def resolve_lora_relpath(lora_dir: pathlib.Path, fname: str, aliases: list[str] | None = None) -> str | None:
+    """Resolve a LoRA filename (or any alias) in models/loras/ or its subdirectories."""
+    names = [fname] + list(aliases or [])
+    for n in names:
+        if (lora_dir / n).exists():
+            return n
+    if lora_dir.is_dir():
+        lower_targets = {pathlib.Path(n).name.lower() for n in names}
+        for p in lora_dir.rglob("*.safetensors"):
+            if p.name.lower() in lower_targets:
+                rel = p.relative_to(lora_dir)
+                return str(rel)
+    return None
 
 
 def get_json(base_url: str, path: str, timeout: int = 15):
@@ -178,7 +201,7 @@ def ensure_server(base_url: str, comfy_dir: pathlib.Path, host: str, port: int, 
     raise RuntimeError("Timed out waiting for ComfyUI server to boot")
 
 
-def add_lora_chain(graph, base_model_ref, preset_cfg, lora_dir: pathlib.Path, strength_scale=1.0, extra_loras=None):
+def add_lora_chain(graph, base_model_ref, preset_cfg, lora_dir: pathlib.Path, strength_scale=1.0, extra_loras=None, start_idx=10):
     prev = base_model_ref
     loras = list(preset_cfg.get("loras", []))
     for spec in extra_loras or []:
@@ -189,22 +212,23 @@ def add_lora_chain(graph, base_model_ref, preset_cfg, lora_dir: pathlib.Path, st
             loras.append({"file": spec.strip(), "strength": 0.8})
 
     applied = []
-    idx = 10
+    idx = start_idx
     for item in loras:
         fname = item["file"]
         strength = round(float(item["strength"]) * float(strength_scale), 3)
         if abs(strength) < 1e-4:
             continue
-        if not (lora_dir / fname).exists():
+        resolved = resolve_lora_relpath(lora_dir, fname, item.get("aliases"))
+        if not resolved:
             print(f"[WARN] Missing LoRA skipped: {fname}", flush=True)
             continue
         nid = str(idx)
         graph[nid] = {
             "class_type": "LoraLoaderModelOnly",
-            "inputs": {"model": prev, "lora_name": fname, "strength_model": strength},
+            "inputs": {"model": prev, "lora_name": resolved, "strength_model": strength},
         }
         prev = [nid, 0]
-        applied.append(f"{fname}@{strength}")
+        applied.append(f"{resolved}@{strength}")
         idx += 1
     return prev, applied
 
@@ -254,19 +278,26 @@ def submit_and_wait(base_url: str, output_dir: pathlib.Path, graph: dict, timeou
     raise TimeoutError(f"ComfyUI prompt {pid} timed out after {timeout_sec}s")
 
 
-def run_moss_to_krea2(args, presets, base_url: str, comfy_dir: pathlib.Path, dit_name: str, te_name: str):
+def run_moss_to_krea2(args, presets, moss_presets, base_url: str, comfy_dir: pathlib.Path, dit_name: str, te_name: str):
     """
     16GB-RAM-safe two-stage cross-model pipeline:
-      Stage 1: MOSS-Image (5B DiT + Qwen3.5-9B + FLUX.2 VAE) -> sharp typography, layout, & composition
+      Stage 1: MOSS-Image (5B DiT + optional MOSS LoRA preset + Qwen3.5-9B + FLUX.2 VAE)
       [POST /free to unload MOSS completely from VRAM + system RAM]
       Stage 2: Krea 2 Turbo + Multi-LoRA preset -> 2K highres refinement (and optional Pass 3 4K tiled upscale)
     """
     cfg = presets.get(args.preset)
     if cfg is None:
         raise ValueError(f"Unknown preset '{args.preset}'. Available: {list(presets.keys())}")
+    moss_cfg = moss_presets.get(args.moss_preset, {"loras": []})
+    if args.moss_preset != "none" and args.moss_preset not in moss_presets:
+        raise ValueError(f"Unknown MOSS preset '{args.moss_preset}'. Available: {list(moss_presets.keys())}")
 
     models_dir = comfy_dir / "models"
-    moss_dit = pick_installed(models_dir / "diffusion_models", MOSS_DIT_CANDIDATES, args.moss_dit)
+    use_base_order = (args.moss_variant == "base") or (
+        args.moss_variant == "auto" and (args.moss_preset != "none" or bool(args.moss_lora))
+    )
+    dit_candidates = MOSS_BASE_DIT_CANDIDATES if use_base_order else MOSS_DIT_CANDIDATES
+    moss_dit = pick_installed(models_dir / "diffusion_models", dit_candidates, args.moss_dit)
     moss_te = pick_installed(models_dir / "text_encoders", MOSS_TE_CANDIDATES, args.moss_te)
     moss_vae = pick_installed(models_dir / "vae", MOSS_VAE_CANDIDATES, args.moss_vae)
 
@@ -288,8 +319,9 @@ def run_moss_to_krea2(args, presets, base_url: str, comfy_dir: pathlib.Path, dit
     w = max(512, (w // 16) * 16)
     h = max(512, (h // 16) * 16)
 
-    p1_prompt = args.prompt.strip()
-    raw_p2_prompt = args.pass2_prompt.strip() if args.pass2_prompt else p1_prompt
+    raw_p1_prompt = args.prompt.strip()
+    p1_prompt = build_prompt_with_triggers(raw_p1_prompt, moss_cfg, no_trigger=args.no_trigger)
+    raw_p2_prompt = args.pass2_prompt.strip() if args.pass2_prompt else raw_p1_prompt
     final_p2_prompt = build_prompt_with_triggers(raw_p2_prompt, cfg, no_trigger=args.no_trigger)
     tex_prompt = args.texture_prompt or DEFAULT_4K_TEXTURE_PROMPT
     denoise2 = args.denoise2 if args.denoise2 is not None else 0.42
@@ -317,12 +349,14 @@ def run_moss_to_krea2(args, presets, base_url: str, comfy_dir: pathlib.Path, dit
             "6": {"class_type": "CLIPTextEncode", "inputs": {"text": args.moss_negative, "clip": ["2", 0]}},
             "7": {"class_type": "EmptyFlux2LatentImage", "inputs": {"width": w, "height": h, "batch_size": 1}},
         }
-        moss_model_ref = ["1", 0]
+        moss_model_ref, applied_moss_loras = add_lora_chain(
+            moss_graph, ["1", 0], moss_cfg, lora_dir, args.moss_strength_scale, args.moss_lora, start_idx=60
+        )
         if args.moss_slg:
             moss_graph["4"] = {
                 "class_type": "SkipLayerGuidanceDiTSimple",
                 "inputs": {
-                    "model": ["1", 0],
+                    "model": moss_model_ref,
                     "double_layers": "",
                     "single_layers": "22",
                     "start_percent": 0.0,
@@ -350,8 +384,8 @@ def run_moss_to_krea2(args, presets, base_url: str, comfy_dir: pathlib.Path, dit
         moss_graph["10"] = {"class_type": "SaveImage", "inputs": {"filename_prefix": f"{args.prefix}_moss_p1", "images": ["9", 0]}}
 
         print(
-            f"[Krea2Gen] Run {i+1}/{args.count} Stage 1 (MOSS Pass 1) | dit={moss_dit} | size={w}x{h} | "
-            f"steps={args.moss_steps} cfg={args.moss_cfg} slg={args.moss_slg} | seed={seed}",
+            f"[Krea2Gen] Run {i+1}/{args.count} Stage 1 (MOSS Pass 1) | dit={moss_dit} | moss_preset={args.moss_preset} | "
+            f"size={w}x{h} | steps={args.moss_steps} cfg={args.moss_cfg} slg={args.moss_slg} | seed={seed}",
             flush=True,
         )
         p1_files, dt1 = submit_and_wait(base_url, output_dir, moss_graph, timeout_sec=480)
@@ -410,7 +444,7 @@ def run_moss_to_krea2(args, presets, base_url: str, comfy_dir: pathlib.Path, dit
                     "inputs": {
                         "image": ["36", 0], "model": model_ref, "positive": ["40", 0], "negative": ["41", 0],
                         "vae": ["3", 0], "upscale_model": ["4", 0], "upscale_by": 2.0,
-                        "seed": seed, "steps": 8, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 0.24,
+                        "seed": seed, "steps": 8, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 0.20,
                         "mode_type": "Chess", "tile_width": 1024, "tile_height": 1024, "mask_blur": 16, "tile_padding": 64,
                         "seam_fix_mode": "None", "seam_fix_denoise": 0.3, "seam_fix_width": 64, "seam_fix_mask_blur": 8,
                         "seam_fix_padding": 32, "force_uniform_tiles": True, "tiled_decode": True, "batch_size": 1,
@@ -431,6 +465,7 @@ def run_moss_to_krea2(args, presets, base_url: str, comfy_dir: pathlib.Path, dit
                 "seed": seed,
                 "pass1": "moss",
                 "moss_models": {"dit": moss_dit, "te": moss_te, "vae": moss_vae},
+                "moss_loras": applied_moss_loras,
                 "moss_elapsed_sec": dt1,
                 "krea2_elapsed_sec": dt2,
                 "elapsed_sec": round(dt1 + dt2, 1),
@@ -444,9 +479,9 @@ def run_moss_to_krea2(args, presets, base_url: str, comfy_dir: pathlib.Path, dit
     print(json.dumps({"ok": True, "runs": all_results}, ensure_ascii=False, indent=2))
 
 
-def run_t2i(args, presets, base_url: str, comfy_dir: pathlib.Path, dit_name: str, te_name: str):
+def run_t2i(args, presets, moss_presets, base_url: str, comfy_dir: pathlib.Path, dit_name: str, te_name: str):
     if args.pass1 == "moss":
-        return run_moss_to_krea2(args, presets, base_url, comfy_dir, dit_name, te_name)
+        return run_moss_to_krea2(args, presets, moss_presets, base_url, comfy_dir, dit_name, te_name)
 
     cfg = presets.get(args.preset)
     if cfg is None:
@@ -617,6 +652,10 @@ def main():
     p.add_argument("--dit-model", type=str, default=None, help="Override Krea 2 diffusion model filename (auto-detects nvfp4/int8/fp8/bf16)")
     p.add_argument("--te-model", type=str, default=None, help="Override Krea 2 Qwen3-VL text encoder filename (auto-detected)")
     p.add_argument("--moss-dit", type=str, default=None, help="Override MOSS-Image diffusion model filename (auto-detected)")
+    p.add_argument("--moss-variant", choices=["auto", "sft", "base"], default="auto", help="MOSS checkpoint preference (auto prefers base when MOSS LoRAs are used, else sft)")
+    p.add_argument("--moss-preset", type=str, default="none", help="MOSS-Image LoRA preset key from moss_presets in presets.json")
+    p.add_argument("--moss-lora", action="append", default=[], help="Extra MOSS-Image LoRA in 'filename.safetensors:0.7' format")
+    p.add_argument("--moss-strength-scale", type=float, default=1.0, help="Global multiplier for MOSS preset LoRA weights")
     p.add_argument("--moss-te", type=str, default=None, help="Override MOSS-Image Qwen3.5-9B text encoder filename (auto-detected)")
     p.add_argument("--moss-vae", type=str, default=None, help="Override MOSS-Image FLUX.2 VAE filename (auto-detected)")
     p.add_argument("--moss-steps", type=int, default=25, help="MOSS-Image Pass 1 steps (default: 25, official high-detail: 50)")
@@ -649,13 +688,20 @@ def main():
 
     args = p.parse_args()
     comfy_dir = pathlib.Path(args.comfy_dir).resolve() if args.comfy_dir else detect_comfy_dir()
-    presets = load_presets(comfy_dir)
+    presets, moss_presets = load_presets_bundle(comfy_dir)
 
     if args.list_presets:
+        print("=== Krea 2 Presets (--preset) ===")
         for k, v in presets.items():
             loras_str = ", ".join(f"{x['file']}({x['strength']})" for x in v.get("loras", []))
             trig = " / ".join(x for x in [v.get("trigger_prefix"), v.get("trigger_suffix")] if x) or "None"
             print(f"- {k}: {v.get('label')}\n    Desc: {v.get('description')}\n    Trigger: {trig}\n    LoRAs: {loras_str or 'None'}")
+        if moss_presets:
+            print("\n=== MOSS-Image Pass 1 Presets (--pass1 moss --moss-preset) ===")
+            for k, v in moss_presets.items():
+                loras_str = ", ".join(f"{x['file']}({x['strength']})" for x in v.get("loras", []))
+                trig = " / ".join(x for x in [v.get("trigger_prefix"), v.get("trigger_suffix")] if x) or "None"
+                print(f"- {k}: {v.get('label')}\n    Desc: {v.get('description')}\n    Trigger: {trig}\n    LoRAs: {loras_str or 'None'}")
         return
 
     base_url = f"http://{args.host}:{args.port}"
@@ -673,7 +719,7 @@ def main():
     else:
         if not args.prompt:
             raise ValueError("--prompt is required")
-        run_t2i(args, presets, base_url, comfy_dir, dit_name, te_name)
+        run_t2i(args, presets, moss_presets, base_url, comfy_dir, dit_name, te_name)
 
 
 if __name__ == "__main__":

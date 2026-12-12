@@ -142,5 +142,39 @@
       "trigger_suffix": "",
       "loras": []
     }
+  },
+  "moss_presets": {
+    "none": {
+      "label": "纯 MOSS-Image 裸模 (无 LoRA)",
+      "description": "直接运行 MOSS-Image 原生底座（最适合精准中英文招牌/排版）",
+      "trigger_prefix": "",
+      "trigger_suffix": "",
+      "loras": []
+    },
+    "moss_softglow_lzzy": {
+      "label": "MOSS 梦幻柔光 + Lzzy 画风 + 杰作 (nai其五 v2 + Lzzyv1.2 + masterpieces)",
+      "description": "MOSS-Image 轻小说梦幻柔光二次元栈：柔和漫射柔光 + Lzzy 精致画风 + 杰作美学增强（推荐搭配 MOSS Base 或 SFT）",
+      "trigger_prefix": "@softglow_anime, masterpiece, very aesthetic",
+      "trigger_suffix": "",
+      "loras": [
+        {
+          "file": "moss_softglow_nai5_v2.safetensors",
+          "aliases": [
+            "Mos-style-梦幻柔光（nai5其五）V2_000003000.safetensors",
+            "moss-梦幻柔光（nai其五）v2.safetensors",
+            "moss-梦幻柔光（nai其五） v2.safetensors"
+          ],
+          "strength": 0.65
+        },
+        {
+          "file": "Lzzyv1.2_c1-st10000_fixed.safetensors",
+          "strength": 0.80
+        },
+        {
+          "file": "moss-masterpieces-moss-timestep.safetensors",
+          "strength": 0.40
+        }
+      ]
+    }
   }
 }

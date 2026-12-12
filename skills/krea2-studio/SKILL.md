@@ -50,10 +50,11 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
   --aspect 9:16 \
   --prompt "<prompt>"
 
-# 6. Optional MOSS-Image Pass 1 -> Krea 2 Pass 2 relay (for crisp Chinese/English text, posters, or complex layouts)
-# Requires: python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-moss
+# 6. Optional MOSS-Image Pass 1 -> Krea 2 Pass 2 relay (for crisp Chinese/English text, posters, or MOSS LoRA stacks)
+# Supports --moss-preset moss_softglow_lzzy (梦幻柔光 v2 + Lzzyv1.2 + masterpieces) and --moss-lora file.safetensors:0.8
 python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
   --pass1 moss \
+  --moss-preset none \
   --preset inreal_kieed_mugi \
   --aspect 16:9 \
   --scale2 1.6 \

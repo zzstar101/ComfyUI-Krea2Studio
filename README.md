@@ -151,6 +151,12 @@ python custom_nodes/ComfyUI-Krea2Studio/scripts/download_models.py --with-moss
 python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
   --pass1 moss --preset inreal_kieed_mugi --aspect 16:9 --scale2 1.6 --denoise2 0.36 --mode 2k \
   --prompt "Anime-in-real 16mm ultra-wide night street... signboard reading \"深夜咖啡\" and cyan neon \"KREA 2 STUDIO\"..."
+
+# 3. Optional: attach a curated MOSS-Image LoRA stack (e.g. moss_softglow_lzzy: 梦幻柔光 v2 + Lzzyv1.2 + masterpieces)
+#    (Civitai free login LoRAs: set CIVITAI_TOKEN env var for download_models.py --moss-preset moss_softglow_lzzy, or drop files in models/loras/)
+python custom_nodes/ComfyUI-Krea2Studio/scripts/krea2_gen.py \
+  --pass1 moss --moss-preset moss_softglow_lzzy --preset inreal_kieed_mugi --aspect 16:9 --scale2 1.6 --mode 2k \
+  --prompt "..."
 ```
 
 > **Tip**: Keep `--denoise2` around `0.30–0.36` to lock intricate Chinese/English text tightly, or raise to `0.42–0.48` for stronger Krea 2 stylistic transformation.
